@@ -1,5 +1,5 @@
 import { db } from '../lib/firebase';
-import { collection, getDocs, addDoc, query, where, Timestamp, orderBy } from 'firebase/firestore';
+import { collection, getDocs, getDoc, doc, addDoc, query, where, Timestamp, orderBy } from 'firebase/firestore';
 import { TocflExamResult } from '../types/tocfl-dynamic';
 
 const RESULTS_COLLECTION = 'tocflExamResults';
@@ -14,10 +14,10 @@ export const tocflResultService = {
   },
 
   async getResultById(id: string): Promise<TocflExamResult | null> {
-      // Direct doc get is faster, but since function pattern here is standard query
-      const snapshot = await getDocs(query(collection(db, RESULTS_COLLECTION), where('__name__', '==', id)));
-      if (snapshot.empty) return null;
-      return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as TocflExamResult;
+      const docRef = doc(db, RESULTS_COLLECTION, id);
+      const snapshot = await getDoc(docRef);
+      if (!snapshot.exists()) return null;
+      return { id: snapshot.id, ...snapshot.data() } as TocflExamResult;
   },
 
   async getResultsByUser(userId: string): Promise<TocflExamResult[]> {

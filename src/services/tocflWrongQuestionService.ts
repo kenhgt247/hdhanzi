@@ -1,5 +1,5 @@
 import { db } from '../lib/firebase';
-import { collection, getDocs, setDoc, doc, query, where, Timestamp, updateDoc } from 'firebase/firestore';
+import { collection, getDocs, getDoc, setDoc, doc, query, Timestamp, updateDoc } from 'firebase/firestore';
 import { TocflWrongQuestion, TocflQuestion } from '../types/tocfl-dynamic';
 
 export const tocflWrongQuestionService = {
@@ -12,17 +12,12 @@ export const tocflWrongQuestionService = {
     for (const q of wrongQuestionsData) {
       if (!q.id) continue;
       const ref = doc(db, basePath, q.id); // Use questionId as document ID for dedup
-
-      // Attempt to check if exists to increment wrongCount
-      // Simplest way is to set with merge
-      // But we need to know current count. So we get it first.
+      const snap = await getDoc(ref);
       
-      const snap = await getDocs(query(collection(db, basePath), where('questionId', '==', q.id)));
-      
-      if (!snap.empty) {
+      if (snap.exists()) {
          // Existing
-         const existing = snap.docs[0].data() as TocflWrongQuestion;
-         await updateDoc(doc(db, basePath, snap.docs[0].id), {
+         const existing = snap.data() as TocflWrongQuestion;
+         await updateDoc(ref, {
             wrongCount: existing.wrongCount + 1,
             lastWrongAt: Timestamp.now(),
             mastered: false, // reset if they got it wrong again
@@ -54,11 +49,9 @@ export const tocflWrongQuestionService = {
 
   async markWrongQuestionAsMastered(userId: string, questionId: string): Promise<void> {
     const basePath = `users/${userId}/tocflWrongQuestions`;
-    const snap = await getDocs(query(collection(db, basePath), where('questionId', '==', questionId)));
-    if(!snap.empty){
-        await updateDoc(doc(db, basePath, snap.docs[0].id), {
-            mastered: true
-        });
-    }
+    const ref = doc(db, basePath, questionId);
+    await updateDoc(ref, {
+        mastered: true
+    }).catch(e => console.error("Error updating mastered status", e));
   }
 };

@@ -254,11 +254,11 @@ export function AdminMockTests() {
   };
 
   const handleSeedData = async () => {
-    if (
-      !window.confirm(
-        "Thao tác này sẽ đổ bộ dữ liệu mẫu. Bạn có chắc?",
-      )
-    ) return;
+    if (questions.length > 0) {
+      if (!window.confirm("Ngân hàng câu hỏi đã có dữ liệu. Bạn có tiếp tục nhập? Điều này có thể gây trùng lặp dữ liệu lớn.")) return;
+    } else {
+      if (!window.confirm("Thao tác này sẽ đổ bộ dữ liệu mẫu. Bạn có chắc?")) return;
+    }
     
     setLoading(true);
     try {

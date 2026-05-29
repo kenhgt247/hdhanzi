@@ -91,6 +91,15 @@ service cloud.firestore {
         allow list: if isOwner(userId);
         allow create: if isOwner(userId);
       }
+      
+      // --- TOCFL Wrong Questions ---
+      match /tocflWrongQuestions/{questionId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
     }
 
     // --- Global Content Operations (Read for all, Write for Admin) ---
@@ -112,6 +121,25 @@ service cloud.firestore {
     match /mockTests/{testId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    match /tocflQuestions/{questionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /tocflExamResults/{resultId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    
+    match /tocflExamSessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
     }
   }
 }

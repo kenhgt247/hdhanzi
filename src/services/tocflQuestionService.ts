@@ -1,5 +1,5 @@
 import { db } from '../lib/firebase';
-import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, query, where, Timestamp } from 'firebase/firestore';
+import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, query, where, Timestamp, documentId } from 'firebase/firestore';
 import { TocflQuestion, TocflQuestionBand, TocflQuestionLevel } from '../types/tocfl-dynamic';
 
 const COLLECTION = 'tocflQuestions';
@@ -32,7 +32,7 @@ export const tocflQuestionService = {
 
       let all: TocflQuestion[] = [];
       for(const chunk of chunks) {
-          const q = query(collection(db, COLLECTION), where('__name__', 'in', chunk));
+          const q = query(collection(db, COLLECTION), where(documentId(), 'in', chunk));
           const snap = await getDocs(q);
           const chunkData = snap.docs.map(d => ({id: d.id, ...d.data()} as TocflQuestion));
           all = [...all, ...chunkData];
