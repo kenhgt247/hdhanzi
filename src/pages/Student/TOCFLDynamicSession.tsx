@@ -5,7 +5,8 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertCircle,
-  Volume2
+  Volume2,
+  PlayCircle
 } from "lucide-react";
 import {
   TocflExamMode,
@@ -133,6 +134,18 @@ export function TOCFLDynamicSession() {
   const currentQ = questions[currentIndex];
   const qId = currentQ?.id || String(currentIndex);
 
+  const handlePlayTTS = (text: string) => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      // Loại bỏ M: F: thường dùng để đánh dấu vai nam nữ trong audio script giả lập
+      const utterance = new SpeechSynthesisUtterance(text.replace(/M:|F:/g, ''));
+      utterance.lang = 'zh-TW';
+      window.speechSynthesis.speak(utterance);
+    } else {
+      alert("Trình duyệt của bạn không hỗ trợ đọc tự động.");
+    }
+  };
+
   const getSkillLabel = (skill: string) => {
      if(skill === 'listening') return 'Nghe hiểu';
      if(skill === 'reading') return 'Đọc hiểu';
@@ -219,13 +232,21 @@ export function TOCFLDynamicSession() {
               {/* Audio or Passage context */}
               {currentQ.skill === 'listening' && (
                   <div className="p-6 bg-blue-50 text-blue-900 rounded-2xl flex items-center gap-4 justify-center border border-blue-100 shadow-inner">
-                      {currentQ.audioUrl ? (
+                      {currentQ.audioUrl && currentQ.audioUrl !== '/assets/sample.mp3' ? (
                           <audio controls src={currentQ.audioUrl} className="w-full" />
                       ) : (
-                          <>
+                          <div className="flex flex-col items-center gap-2">
                             <Volume2 className="w-8 h-8 opacity-50" />
-                            <p className="font-medium text-center">Audio mô phỏng (Thiếu file âm thanh thật)</p>
-                          </>
+                            <p className="font-medium text-center">Audio mô phỏng (Dùng Trợ lý ảo đọc)</p>
+                            {currentQ.audioScript && (
+                               <button 
+                                  onClick={() => handlePlayTTS(currentQ.audioScript!)}
+                                  className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center gap-2 hover:bg-blue-700 transition"
+                               >
+                                  <PlayCircle className="w-5 h-5"/> Nghe Đoạn Hội Thoại
+                               </button>
+                            )}
+                          </div>
                       )}
                   </div>
               )}
