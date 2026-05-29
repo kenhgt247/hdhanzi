@@ -13,7 +13,11 @@ import { Vocabulary } from './pages/Student/Vocabulary';
 import { Dictionary } from './pages/Student/Dictionary';
 import { TOCFL } from './pages/Student/TOCFL';
 import { MockTestSession } from './pages/Student/TOCFL/MockTestSession';
+import { TOCFLDynamicSession } from './pages/Student/TOCFLDynamicSession';
 import { MockTestResultPage } from './pages/Student/TOCFL/MockTestResult';
+import { TocflExamResultPage } from './pages/Student/TOCFL/TocflExamResultPage';
+import { TocflWrongQuestionPage } from './pages/Student/TOCFL/TocflWrongQuestionPage';
+import { TocflHistoryPage } from './pages/Student/TOCFL/TocflHistoryPage';
 import { InterviewPrep } from './pages/Student/Interview';
 import { StudyPlan } from './pages/Student/StudyPlan';
 import { TodayLearning } from './pages/Student/TodayLearning';
@@ -55,12 +59,29 @@ export default function App() {
               <Route path="dictionary" element={<Dictionary />} />
               <Route path="ai" element={<StudentAI />} />
               <Route path="tocfl" element={<TOCFL />} />
+              <Route path="tocfl/wrong" element={<TocflWrongQuestionPage />} />
+              <Route path="tocfl/history" element={<TocflHistoryPage />} />
               <Route path="interview" element={<InterviewPrep />} />
               <Route path="study-plan" element={<StudyPlan />} />
               <Route path="profile" element={<Profile />} />
             </Route>
 
             {/* Test Pages Full Screen without Navigation */}
+            <Route path="/student/tocfl/take" element={
+              <ProtectedRoute allowedRoles={['student', 'admin']}>
+                <TOCFLDynamicSession />
+              </ProtectedRoute>
+            } />
+            <Route path="/student/tocfl/result" element={
+               <ProtectedRoute allowedRoles={['student', 'admin']}>
+                 <TocflExamResultPage />
+               </ProtectedRoute>
+            } />
+            <Route path="/student/tocfl-dynamic-test" element={
+              <ProtectedRoute allowedRoles={['student', 'admin']}>
+                <TOCFLDynamicSession />
+              </ProtectedRoute>
+            } />
             <Route path="/student/tocfl-mock-test/:testId" element={
               <ProtectedRoute allowedRoles={['student', 'admin']}>
                 <MockTestSession />

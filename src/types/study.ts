@@ -51,20 +51,30 @@ export type TOCFLLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 export interface MockQuestion {
   id: string;
-  type: 'listening' | 'reading';
+  type: 'listening' | 'reading' | 'vocabulary' | 'grammar';
+  level?: number;
   question: string;
-  options: string[];
+  passage?: string;
+  audioScript?: string;
+  options: { key: string; text: string }[] | string[];
   correctAnswer: string;
   audioUrl?: string;
   imageUrl?: string;
   explanation?: string;
+  vocabularyNote?: string;
+  grammarNote?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  tags?: string[];
   relatedWordId?: string;
 }
 
 export interface MockTest {
   id: string;
   title: string;
-  level: TOCFLLevel;
+  band?: 'A' | 'B' | 'C';
+  level: TOCFLLevel | number;
+  examType?: 'mini' | 'half' | 'full';
+  totalQuestions?: number;
   durationMinutes: number;
   questions: MockQuestion[];
   status?: 'draft' | 'published';

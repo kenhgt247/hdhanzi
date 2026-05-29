@@ -58,10 +58,13 @@ export function EditMockTestQuestionsModal({ test, onClose, onRefresh }: Props) 
     const nq = [...questions];
     const newOptions = [...nq[qIdx].options];
     newOptions[oIdx] = val;
-    nq[qIdx].options = newOptions;
+    nq[qIdx].options = newOptions as any;
 
     // auto update correct answer if it was the same Option text (optional)
-    if (nq[qIdx].correctAnswer === questions[qIdx].options[oIdx]) {
+    const oldOpt = questions[qIdx].options[oIdx];
+    const oldOptText = typeof oldOpt === 'object' && oldOpt !== null ? oldOpt.text : oldOpt;
+    
+    if (nq[qIdx].correctAnswer === oldOptText || nq[qIdx].correctAnswer === (typeof oldOpt === 'object' && oldOpt !== null ? oldOpt.key : '')) {
         nq[qIdx].correctAnswer = val;
     }
 
@@ -203,27 +206,32 @@ export function EditMockTestQuestionsModal({ test, onClose, onRefresh }: Props) 
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2">Các lựa chọn & Đáp án đúng</label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                   {q.options.map((opt, oIdx) => (
-                      <div key={oIdx} className="flex gap-3 items-center">
-                         <input 
-                            type="radio" 
-                            name={`correct-${idx}`}
-                            checked={q.correctAnswer === opt && opt !== ''}
-                            onChange={() => updateQuestion(idx, { correctAnswer: opt })}
-                            className="w-4 h-4 text-blue-600 focus:ring-blue-500"
-                         />
-                         <input 
-                            type="text"
-                            value={opt}
-                            onChange={(e) => updateOption(idx, oIdx, e.target.value)}
-                            placeholder={`Lựa chọn ${oIdx + 1}`}
-                            className={cn(
-                              "w-full px-4 py-2 border rounded-xl",
-                              q.correctAnswer === opt && opt !== '' ? "border-green-500 bg-green-50" : ""
-                            )}
-                         />
-                      </div>
-                   ))}
+                   {q.options.map((opt, oIdx) => {
+                      const optText = typeof opt === 'object' && opt !== null ? opt.text : opt;
+                      const optKey = typeof opt === 'object' && opt !== null ? opt.key : String.fromCharCode(65 + oIdx);
+                      const isCorrect = q.correctAnswer === optKey || q.correctAnswer === optText;
+                      return (
+                        <div key={oIdx} className="flex gap-3 items-center">
+                           <input 
+                              type="radio" 
+                              name={`correct-${idx}`}
+                              checked={isCorrect && optText !== ''}
+                              onChange={() => updateQuestion(idx, { correctAnswer: typeof opt === 'object' && opt !== null ? opt.key : String(optText) })}
+                              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                           />
+                           <input 
+                              type="text"
+                              value={optText as string}
+                              onChange={(e) => updateOption(idx, oIdx, e.target.value)}
+                              placeholder={`Lựa chọn ${oIdx + 1}`}
+                              className={cn(
+                                "w-full px-4 py-2 border rounded-xl",
+                                isCorrect && optText !== '' ? "border-green-500 bg-green-50" : ""
+                              )}
+                           />
+                        </div>
+                      );
+                   })}
                 </div>
                 {!q.correctAnswer && <p className="text-red-500 text-xs mt-2 font-medium">Vui lòng chọn một đáp án đúng (bằng cách tích vào radio box).</p>}
               </div>

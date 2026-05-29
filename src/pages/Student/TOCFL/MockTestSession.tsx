@@ -77,7 +77,20 @@ export function MockTestSession() {
     let readingScore = 0;
 
     test.questions.forEach(q => {
-      const isCorrect = answers[q.id] === q.correctAnswer;
+      const userAnswer = answers[q.id];
+      let isCorrect = false;
+
+      // Handle both old formats (correctAnswer is full string) and new formats (correctAnswer is key "A", "B")
+      if (q.options && typeof q.options[0] === 'string') {
+         // Old format: find the option text based on the key ('A' -> index 0)
+         const optionIndex = userAnswer ? userAnswer.charCodeAt(0) - 65 : -1;
+         const answerText = optionIndex >= 0 && optionIndex < q.options.length ? q.options[optionIndex] : null;
+         isCorrect = answerText === q.correctAnswer;
+      } else {
+         // New format: correctAnswer is the key directly (e.g., "A")
+         isCorrect = userAnswer === q.correctAnswer;
+      }
+
       if (isCorrect) {
         score++;
         if (q.type === 'listening') listeningScore++;
@@ -99,7 +112,7 @@ export function MockTestSession() {
     const resultData = {
       testId: test.id,
       testTitle: test.title,
-      level: test.level,
+      level: String(test.level) as TOCFLLevel,
       userId: user.id || 'guest',
       score,
       totalQuestions: test.questions.length,
@@ -197,18 +210,28 @@ export function MockTestSession() {
               {currentQuestion.imageUrl && (
                 <img src={currentQuestion.imageUrl} alt="Question" className="max-h-40 sm:max-h-48 object-contain rounded-2xl mb-6 border bg-gray-50 p-2" />
               )}
+              
+              {currentQuestion.passage && (
+                 <div className="bg-yellow-50 p-4 rounded-2xl border border-yellow-200 mb-6 w-full text-left text-gray-800 leading-relaxed text-sm sm:text-base">
+                    {currentQuestion.passage.split('\n').map((line, i) => <p key={i}>{line}</p>)}
+                 </div>
+              )}
 
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 text-center mb-8 px-2 leading-tight">
-                {currentQuestion.question}
+              <h2 className="text-lg sm:text-lg font-bold text-gray-900 text-center mb-8 px-2 leading-tight max-w-2xl whitespace-pre-wrap">
+                {currentQuestion.question || (currentQuestion as any).questionText}
               </h2>
 
               <div className="grid gap-2.5 w-full">
-                {currentQuestion.options.map((option, i) => {
-                  const isSelected = answers[currentQuestion.id] === option;
+                {currentQuestion.options.map((opt, i) => {
+                  const isObject = typeof opt === 'object' && opt !== null;
+                  const optionKey = isObject ? opt.key : String.fromCharCode(65 + i);
+                  const optionText = isObject ? opt.text : opt;
+                  
+                  const isSelected = answers[currentQuestion.id] === optionKey;
                   return (
                     <button
                       key={i}
-                      onClick={() => handleAnswerSelect(currentQuestion.id, option)}
+                      onClick={() => handleAnswerSelect(currentQuestion.id, optionKey)}
                       className={cn(
                         "w-full p-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between group active:scale-[0.98]",
                         isSelected 
@@ -221,9 +244,9 @@ export function MockTestSession() {
                           "w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs sm:text-sm transition-colors flex-shrink-0",
                           isSelected ? "bg-blue-600 text-white" : "bg-white text-gray-400 border"
                         )}>
-                          {String.fromCharCode(65 + i)}
+                          {optionKey}
                         </span>
-                        <span className="line-clamp-2">{option}</span>
+                        <span className="line-clamp-2">{optionText}</span>
                       </span>
                       {isSelected && <CheckCircle className="w-5 h-5 flex-shrink-0 ml-2" />}
                     </button>

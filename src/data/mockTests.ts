@@ -1,6 +1,10 @@
 import { TOCFLLevel, MockTest } from '../types/study';
+import { tocflMockExams } from './tocflExams';
+import { tocflA1MiniExamsPart2 } from './tocflA1MiniExamsPart2';
 
 export const MOCK_TESTS: MockTest[] = [
+  ...tocflMockExams as unknown as MockTest[],
+  ...tocflA1MiniExamsPart2 as unknown as MockTest[],
   {
     id: 'a1-mock-1',
     title: 'TOCFL Mock A1 - Test 1',

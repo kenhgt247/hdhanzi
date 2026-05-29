@@ -217,21 +217,36 @@ export function MockTestResultPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
                 {q.options.map((opt, idx) => {
-                  const isCorrectOpt = opt === q.correctAnswer;
-                  const isUserSelection = opt === userAnswer;
+                  const optText = typeof opt === 'object' && opt !== null ? opt.text : opt;
+                  const optKey = typeof opt === 'object' && opt !== null ? opt.key : String.fromCharCode(65 + idx);
+                  
+                  // In old tests, answers[q.id] matched the string. In new tests, it matches opt.key. 
+                  // So we check if correctAnswer is optText OR optKey
+                  const isCorrectOpt = optText === q.correctAnswer || optKey === q.correctAnswer;
+                  const isUserSelection = optText === userAnswer || optKey === userAnswer;
                   
                   return (
                     <div 
                       key={idx}
                       className={cn(
-                        "p-4 rounded-2xl border-2 text-sm font-medium",
+                        "p-4 rounded-2xl border-2 text-sm font-medium flex items-center justify-between",
                         isCorrectOpt ? "border-emerald-500 bg-emerald-50 text-emerald-700" :
                         isUserSelection && !isCorrect ? "border-rose-500 bg-rose-50 text-rose-700" :
                         "border-gray-50 bg-gray-50"
                       )}
                     >
-                      <span className="mr-3 opacity-50">{String.fromCharCode(65 + idx)}.</span>
-                      {opt}
+                      <div className="flex items-center gap-3">
+                         <span className={cn(
+                           "w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold",
+                           isCorrectOpt ? "bg-emerald-500 text-white" :
+                           isUserSelection && !isCorrect ? "bg-rose-500 text-white" : "bg-white border text-gray-500"
+                         )}>
+                            {optKey}
+                         </span>
+                         <span>{optText as string}</span>
+                      </div>
+                      {isCorrectOpt && <CheckCircle className="w-5 h-5 text-emerald-500 flex-shrink-0" />}
+                      {isUserSelection && !isCorrect && <XCircle className="w-5 h-5 text-rose-500 flex-shrink-0" />}
                     </div>
                   );
                 })}

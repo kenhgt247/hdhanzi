@@ -1,44 +1,214 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Search, FileText, Clock, Trophy, Edit2, Trash2, Upload, X, Sparkles } from 'lucide-react';
-import { MOCK_TESTS as seedMockTests } from '../../../data/mockTests';
-import { cn } from '../../../lib/utils';
-import { DataImporter } from '../../../components/Admin/DataImporter';
-import { adminService } from '../../../services/adminService';
-import { AICreator } from '../../../components/Admin/AICreator';
-import { AutoMockTestGenerator } from '../../../components/Admin/AutoMockTestGenerator';
-import { EditMockTestQuestionsModal } from '../../../components/Admin/EditMockTestQuestionsModal';
+import React, { useState, useEffect } from "react";
+import {
+  Plus,
+  Search,
+  HelpCircle,
+  Edit2,
+  Trash2,
+  Filter,
+  X,
+} from "lucide-react";
+import { cn } from "../../../lib/utils";
+import { tocflQuestionService } from "../../../services/tocflQuestionService";
+import { TocflQuestion } from "../../../types/tocfl-dynamic";
 
-function EditMockTestModal({ test, onClose, onSave }: { test?: any | null, onClose: () => void, onSave: (t: any) => void }) {
-  const [formData, setFormData] = useState({
-    title: test?.title || '',
-    level: test?.level || 'A1',
-    durationMinutes: test?.durationMinutes || 60
-  });
+function QuestionModal({
+  question,
+  onClose,
+  onRefresh,
+}: {
+  question?: TocflQuestion | null;
+  onClose: () => void;
+  onRefresh: () => void;
+}) {
+  const [formData, setFormData] = useState<Partial<TocflQuestion>>(
+    question || {
+      band: "A",
+      level: 1,
+      skill: "reading",
+      questionType: "single_choice",
+      difficulty: "medium",
+      questionText: "",
+      options: [
+        { key: "A", text: "" },
+        { key: "B", text: "" },
+        { key: "C", text: "" },
+        { key: "D", text: "" },
+      ],
+      correctAnswer: "A",
+      explanationVi: "",
+    },
+  );
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      if (formData.id) {
+        await tocflQuestionService.updateQuestion(formData.id, formData);
+      } else {
+        await tocflQuestionService.addQuestion(formData as Omit<TocflQuestion, 'id'>);
+      }
+      onRefresh();
+      onClose();
+    } catch (e) {
+      alert("Lỗi: " + (e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-3xl p-6 w-full max-w-lg">
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white rounded-3xl w-full max-w-2xl p-6 my-8">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold">{test ? 'Sửa đề thi' : 'Thêm đề thi mới'}</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-5 h-5"/></button>
+          <h3 className="text-xl font-bold">
+            {formData.id ? "Sửa câu hỏi" : "Thêm câu hỏi mới"}
+          </h3>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-full"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
+
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tiêu đề</label>
-            <input type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full px-4 py-2 border rounded-xl" />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1">Band</label>
+              <select
+                value={formData.band}
+                onChange={(e) =>
+                  setFormData({ ...formData, band: e.target.value as any })
+                }
+                className="w-full border p-2 rounded-xl"
+              >
+                <option value="A">Band A</option>
+                <option value="B">Band B</option>
+                <option value="C">Band C</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1">Level</label>
+              <input
+                type="number"
+                min="1"
+                max="6"
+                value={formData.level}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    level: parseInt(e.target.value) as any,
+                  })
+                }
+                className="w-full border p-2 rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1">
+                Kỹ năng
+              </label>
+              <select
+                value={formData.skill}
+                onChange={(e) =>
+                  setFormData({ ...formData, skill: e.target.value as any })
+                }
+                className="w-full border p-2 rounded-xl"
+              >
+                <option value="listening">Nghe</option>
+                <option value="vocabulary">Từ vựng</option>
+                <option value="grammar">Ngữ pháp</option>
+                <option value="reading">Đọc hiểu</option>
+              </select>
+            </div>
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Trình độ</label>
-            <input type="text" value={formData.level} onChange={e => setFormData({...formData, level: e.target.value})} className="w-full px-4 py-2 border rounded-xl" />
+            <label className="block text-sm font-semibold mb-1">
+              Câu hỏi (Question Text)
+            </label>
+            <textarea
+              value={formData.questionText}
+              onChange={(e) =>
+                setFormData({ ...formData, questionText: e.target.value })
+              }
+              className="w-full border p-2 rounded-xl min-h-[80px]"
+            />
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian (Phút)</label>
-            <input type="number" value={formData.durationMinutes} onChange={e => setFormData({...formData, durationMinutes: parseInt(e.target.value) || 60})} className="w-full px-4 py-2 border rounded-xl" />
+            <label className="block text-sm font-semibold mb-1">
+              Các lựa chọn
+            </label>
+            <div className="space-y-2">
+              {formData.options?.map((opt:any, i:number) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="font-bold">{opt.key}.</span>
+                  <input
+                    type="text"
+                    value={opt.text}
+                    onChange={(e) => {
+                      const newOpts = [...(formData.options || [])];
+                      newOpts[i] = { ...opt, text: e.target.value };
+                      setFormData({ ...formData, options: newOpts });
+                    }}
+                    className="flex-1 border p-2 rounded-xl"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1">
+                Đáp án đúng
+              </label>
+              <select
+                value={formData.correctAnswer}
+                onChange={(e) =>
+                  setFormData({ ...formData, correctAnswer: e.target.value })
+                }
+                className="w-full border p-2 rounded-xl"
+              >
+                {formData.options?.map((o:any) => (
+                  <option key={o.key} value={o.key}>
+                    {o.key}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-1">
+              Giải thích (Tiếng Việt)
+            </label>
+            <textarea
+              value={formData.explanationVi}
+              onChange={(e) =>
+                setFormData({ ...formData, explanationVi: e.target.value })
+              }
+              className="w-full border p-2 rounded-xl min-h-[80px]"
+            />
           </div>
         </div>
-        <div className="flex justify-end gap-3 mt-8">
-          <button onClick={onClose} className="px-6 py-2 text-gray-600 font-medium hover:bg-gray-50 rounded-xl">Hủy</button>
-          <button onClick={() => onSave(formData)} className="px-6 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700">Lưu thay đổi</button>
+
+        <div className="flex justify-end gap-3 mt-6 pt-6 border-t">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 rounded-xl text-gray-600 hover:bg-gray-100 font-medium"
+          >
+            Hủy
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="px-6 py-2 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 disabled:opacity-50"
+          >
+            {loading ? "Đang lưu..." : "Lưu câu hỏi"}
+          </button>
         </div>
       </div>
     </div>
@@ -46,23 +216,24 @@ function EditMockTestModal({ test, onClose, onSave }: { test?: any | null, onClo
 }
 
 export function AdminMockTests() {
-  const [showImporter, setShowImporter] = useState(false);
-  const [showAICreator, setShowAICreator] = useState(false);
-  const [tests, setTests] = useState<any[]>(seedMockTests);
-  const [editingTest, setEditingTest] = useState<any | null | undefined>(undefined);
-  const [editQuestionsTest, setEditQuestionsTest] = useState<any | null>(null);
+  const [questions, setQuestions] = useState<TocflQuestion[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterBand, setFilterBand] = useState<string>("ALL");
 
-  const fetchTests = async () => {
+  // Pagination & modal
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
+
+  const [editingQuestion, setEditingQuestion] = useState<
+    TocflQuestion | null | undefined
+  >(undefined);
+
+  const fetchQuestions = async () => {
     setLoading(true);
     try {
-      const data = await adminService.getMockTests();
-      setTests(data);
+      const q = await tocflQuestionService.getAllQuestions();
+      setQuestions(q);
     } catch (err) {
       console.error(err);
     } finally {
@@ -71,246 +242,237 @@ export function AdminMockTests() {
   };
 
   useEffect(() => {
-    fetchTests();
+    fetchQuestions();
   }, []);
 
-  const handleSave = async (formData: any) => {
-    if (editingTest && editingTest.id && editingTest.id.length > 5) { // seed data is usually mock1
-      await adminService.updateMockTest(editingTest.id, formData);
-    } else {
-      await adminService.addMockTest({ ...formData, questions: [] });
-    }
-    setEditingTest(undefined);
-    fetchTests();
-  };
-
-  const handleDelete = async (id: string) => {
-    if (id.length <= 5) {
-      alert("Không thể xóa dữ liệu mẫu");
-      return;
-    }
-    if (window.confirm('Bạn có chắc muốn xóa?')) {
-      await adminService.deleteMockTest(id);
-      fetchTests();
+  const handleDelete = async (id: string | undefined) => {
+    if (!id) return;
+    if (window.confirm("Bạn có chắc muốn xóa câu hỏi này khỏi ngân hàng?")) {
+      await tocflQuestionService.deleteQuestionSoft(id);
+      fetchQuestions();
     }
   };
 
-  const handleTogglePublish = async (test: any) => {
-    if (test.id.length <= 5) {
-      alert("Đề thi mẫu tự động xuất bản.");
-      return;
+  const handleSeedData = async () => {
+    if (
+      !window.confirm(
+        "Thao tác này sẽ đổ bộ dữ liệu mẫu. Bạn có chắc?",
+      )
+    ) return;
+    
+    setLoading(true);
+    try {
+      // Assuming you have a seed file src/data/tocflQuestionBank.seed.ts
+      const { seedTocflQuestions } = await import("../../../data/tocflQuestionBank.seed");
+      const { tocflQuestionBankPart2 } = await import("../../../data/tocflQuestionBankPart2.seed");
+      
+      const allQuestions = [...seedTocflQuestions, ...tocflQuestionBankPart2];
+
+      for (const q of allQuestions) {
+        const cleanedQ = { ...q };
+        delete cleanedQ.id; // allow firestore to auto generate
+        await tocflQuestionService.addQuestion(cleanedQ as any);
+      }
+      alert("Nhập dữ liệu thành công!");
+      fetchQuestions();
+    } catch (e) {
+      console.error(e);
+      alert("Lỗi nhập dữ liệu.");
+    } finally {
+      setLoading(false);
     }
-    const newStatus = test.status === 'draft' ? 'published' : 'draft';
-    await adminService.updateMockTest(test.id, { status: newStatus });
-    fetchTests();
   };
 
-  const filteredTests = tests.filter(t => 
-    t.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    t.level.toLowerCase().includes(searchTerm.toLowerCase())
+  const filtered = questions.filter((q) => {
+    if (filterBand !== "ALL" && q.band !== filterBand) return false;
+    if (searchTerm) {
+      return q.questionText.toLowerCase().includes(searchTerm.toLowerCase());
+    }
+    return true;
+  });
+
+  const totalPages = Math.ceil(filtered.length / itemsPerPage);
+  const paginated = filtered.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage,
   );
-
-  const totalPages = Math.ceil(filteredTests.length / itemsPerPage);
-  const paginatedTests = filteredTests.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-black text-gray-900">Quản lý Đề thi Mock</h1>
-          <p className="text-gray-500 font-medium">Thiết lập bộ đề thi thử TOCFL cho các trình độ A1, A2, B1.</p>
+          <h1 className="text-3xl font-black text-gray-900">
+            Ngân hàng câu hỏi TOCFL
+          </h1>
+          <p className="text-gray-500 font-medium">
+            Quản lý câu hỏi để tạo đề thi động.
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button 
-            onClick={() => setShowAICreator(!showAICreator)}
-            className={cn(
-              "px-6 py-3 rounded-2xl font-bold shadow-sm flex items-center gap-2 transition-colors",
-              showAICreator ? "bg-purple-100 text-purple-700 border-purple-200" : "bg-purple-50 text-purple-600 border border-purple-100 hover:bg-purple-100"
-            )}
+        <div className="flex gap-2">
+          <button
+            onClick={handleSeedData}
+            className="px-4 py-2 border rounded-xl font-bold bg-white hover:bg-gray-50"
           >
-            <Sparkles className="w-5 h-5" />
-            AI Creator
+            Seed Data Mẫu
           </button>
-          <button 
-            onClick={() => setShowImporter(true)}
-            className="bg-white border border-gray-200 text-gray-700 px-6 py-3 rounded-2xl font-bold shadow-sm flex items-center gap-2 hover:bg-gray-50 transition-colors"
+          <button
+            onClick={() => setEditingQuestion(null)}
+            className="px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 flex items-center gap-2"
           >
-            <Upload className="w-5 h-5" />
-            Import CSV/JSON
-          </button>
-          <button onClick={() => setEditingTest(null)} className="bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-blue-100 flex items-center gap-2 hover:bg-blue-700 transition-colors">
-            <Plus className="w-5 h-5" />
-            Thêm thủ công
+            <Plus className="w-5 h-5" /> Thêm câu hỏi
           </button>
         </div>
       </header>
 
-      {showAICreator && (
-        <AICreator 
-          type="mock-tests"
-          onSave={async (v) => {
-            let arr = Array.isArray(v) ? v : [v];
-            arr = arr.map(test => ({
-              ...test,
-              questions: (test.questions || []).map((q: any, i: number) => ({
-                id: q.id || `q-${Date.now()}-${i}`,
-                ...q
-              }))
-            }));
-            const res = await adminService.importMockTestsBatch(arr);
-            if (!res.success) throw new Error(String(res.error));
-            fetchTests();
-          }} 
-          onClose={() => setShowAICreator(false)} 
-        />
-      )}
-
-      <AutoMockTestGenerator onSuccess={() => fetchTests()} />
-
-      <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex flex-col sm:flex-row gap-4 items-center">
+      <div className="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm flex flex-col sm:flex-row gap-4 items-center">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input 
+          <input
             type="text"
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Tìm kiếm bộ đề..."
+            placeholder="Tìm kiếm nội dung câu hỏi..."
             className="w-full pl-12 pr-4 py-3 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
           />
+        </div>
+        <div className="w-full sm:w-auto relative">
+          <select
+            value={filterBand}
+            onChange={(e) => {
+              setFilterBand(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="w-full sm:w-48 px-4 py-3 border border-gray-100 rounded-2xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+          >
+            <option value="ALL">Tất cả Band</option>
+            <option value="A">Band A</option>
+            <option value="B">Band B</option>
+            <option value="C">Band C</option>
+          </select>
+          <Filter className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
         </div>
       </div>
 
       {loading ? (
-        <div className="p-6 text-center text-gray-500">Đang tải...</div>
-      ) : paginatedTests.length === 0 ? (
+        <div className="p-12 text-center text-gray-500">
+          Đang tải ngân hàng câu hỏi...
+        </div>
+      ) : paginated.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-3xl border border-gray-100">
-          <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500 font-medium">Không tìm thấy bộ đề thi nào.</p>
+          <HelpCircle className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <p className="text-gray-500 font-medium">
+            Không tìm thấy câu hỏi nào. Hãy thử Seed Data Mẫu.
+          </p>
         </div>
       ) : (
-      <>
-      <div className="grid gap-6 md:grid-cols-2">
-        {paginatedTests.map((test) => (
-          <div key={test.id} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between items-start mb-6">
-                <div className={cn(
-                  "px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest",
-                  test.level.startsWith('A') ? "bg-blue-50 text-blue-600" : "bg-purple-50 text-purple-600"
-                )}>
-                  Level {test.level}
-                </div>
-                <div className="flex gap-2">
-                   {test.id.length > 5 && (
-                     <button 
-                       onClick={() => handleTogglePublish(test)} 
-                       className={cn(
-                         "px-3 py-1 rounded-full text-xs font-bold transition-colors",
-                         test.status !== 'draft' ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200" : "bg-orange-100 text-orange-700 hover:bg-orange-200"
-                       )}
-                     >
-                       {test.status !== 'draft' ? 'Đã duyệt' : 'Chờ duyệt'}
-                     </button>
-                   )}
-                   <button onClick={() => setEditingTest(test)} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
-                     <Edit2 className="w-4 h-4 text-gray-500" />
-                   </button>
-                   <button onClick={() => handleDelete(test.id)} className="p-2 hover:bg-red-50 rounded-xl transition-colors">
-                     <Trash2 className="w-4 h-4 text-red-500" />
-                   </button>
-                </div>
-              </div>
+        <div className="bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-100 text-sm font-semibold text-gray-600">
+                  <th className="p-4 whitespace-nowrap">Phân loại</th>
+                  <th className="p-4 w-full">Nội dung câu hỏi</th>
+                  <th className="p-4 text-center">Đáp án</th>
+                  <th className="p-4 text-center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginated.map((q:any) => (
+                  <tr
+                    key={q.id}
+                    className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors group"
+                  >
+                    <td className="p-4 whitespace-nowrap">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-bold bg-blue-50 text-blue-700 px-2 py-1 rounded w-fit">
+                          Band {q.band} - Lvl {q.level}
+                        </span>
+                        <span className="text-xs font-medium text-gray-500 uppercase">
+                          {q.skill}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <p className="text-gray-900 font-medium line-clamp-2">
+                        {q.questionText}
+                      </p>
+                      <div className="text-xs text-gray-500 mt-1 flex gap-2">
+                        {q.tags?.map((t:any) => (
+                          <span
+                            key={t}
+                            className="bg-gray-100 px-1.5 py-0.5 rounded"
+                          >
+                            #{t}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="p-4 text-center">
+                      <span className="w-6 h-6 inline-flex items-center justify-center bg-emerald-100 text-emerald-700 rounded-full font-bold text-xs">
+                        {q.correctAnswer}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => setEditingQuestion(q)}
+                          className="p-2 hover:bg-gray-200 rounded-lg text-gray-600 transition-colors"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(q.id)}
+                          className="p-2 hover:bg-rose-100 rounded-lg text-rose-600 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-              <h3 className="text-xl font-bold text-gray-900 mb-4">{test.title}</h3>
-
-              <div className="flex items-center gap-6 text-sm text-gray-500 mb-6">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  <span>{test.durationMinutes} Phút</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-4 h-4" />
-                  <span>{test.questions?.length || 0} Câu hỏi</span>
-                </div>
+          {totalPages > 1 && (
+            <div className="p-4 bg-gray-50 flex items-center justify-between border-t border-gray-100">
+              <span className="text-sm text-gray-500">
+                Hiển thị {(currentPage - 1) * itemsPerPage + 1} -{" "}
+                {Math.min(currentPage * itemsPerPage, filtered.length)} trong
+                tổng {filtered.length} câu
+              </span>
+              <div className="flex gap-1">
+                <button
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => p - 1)}
+                  className="px-3 py-1 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 disabled:opacity-50 text-sm font-medium"
+                >
+                  Trước
+                </button>
+                <span className="px-3 py-1 bg-white border border-gray-200 text-blue-600 rounded-lg font-bold text-sm">
+                  {currentPage}
+                </span>
+                <button
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((p) => p + 1)}
+                  className="px-3 py-1 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 disabled:opacity-50 text-sm font-medium"
+                >
+                  Sau
+                </button>
               </div>
             </div>
-
-            <div className="flex items-center gap-2 pt-6 border-t mt-auto">
-               <div className="flex-1 text-xs text-gray-400 font-medium">
-                 Đã có 12 học viên tham gia thi đề này
-               </div>
-               <button 
-                 onClick={() => {
-                   if (test.id.length <= 5) {
-                     alert("Không thể sửa câu hỏi của dữ liệu mẫu.");
-                     return;
-                   }
-                   setEditQuestionsTest(test);
-                 }}
-                 className="px-4 py-2 text-sm font-bold text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"
-               >
-                 Chỉnh sửa câu hỏi
-               </button>
-            </div>
-          </div>
-        ))}
-      </div>
-      
-      {totalPages > 1 && (
-        <div className="p-4 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
-          <span className="text-sm text-gray-500">
-            Hiển thị {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredTests.length)} trong {filteredTests.length} đề thi
-          </span>
-          <div className="flex gap-1 overflow-x-auto">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => p - 1)}
-              className="px-3 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-50"
-            >
-              Trước
-            </button>
-            <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-lg font-medium">{currentPage} / {totalPages}</span>
-            <button
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => p + 1)}
-              className="px-3 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-50"
-            >
-              Sau
-            </button>
-          </div>
+          )}
         </div>
       )}
-      </>
-      )}
 
-      {showImporter && (
-        <DataImporter 
-          type="mock-tests"
-          onClose={() => setShowImporter(false)}
-          onImport={async (data) => {
-            const res = await adminService.importMockTestsBatch(data);
-            fetchTests();
-            return res;
-          }}
-        />
-      )}
-
-      {editingTest !== undefined && (
-        <EditMockTestModal 
-          test={editingTest} 
-          onClose={() => setEditingTest(undefined)}
-          onSave={handleSave}
-        />
-      )}
-
-      {editQuestionsTest && (
-        <EditMockTestQuestionsModal
-           test={editQuestionsTest}
-           onClose={() => setEditQuestionsTest(null)}
-           onRefresh={fetchTests}
+      {editingQuestion !== undefined && (
+        <QuestionModal
+          question={editingQuestion}
+          onClose={() => setEditingQuestion(undefined)}
+          onRefresh={fetchQuestions}
         />
       )}
     </div>
