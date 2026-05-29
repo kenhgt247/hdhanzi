@@ -45,36 +45,71 @@ export async function generateTocflExam(params: {
 
   // 4. Pick questions based on target distribution
   let selected: TocflQuestion[] = [];
-  
+  const selectedTexts = new Set<string>(); // to prevent duplicate content
+
   const targetDist = config.skillDistribution;
   let hasDeficit = false;
 
   (Object.keys(targetDist) as TocflSkill[]).forEach(skill => {
       const needed = targetDist[skill];
       const pool = categorized[skill];
-      if (pool.length < needed) {
+      
+      let count = 0;
+      for (const q of pool) {
+          if (count >= needed) break;
+          // Only add if we haven't seen this questionText before
+          if (!selectedTexts.has(q.questionText)) {
+              selectedTexts.add(q.questionText);
+              selected.push(q);
+              count++;
+          }
+      }
+
+      if (count < needed) {
           hasDeficit = true;
-          console.warn(`Deficit in ${skill}: needed ${needed}, found ${pool.length}`);
-          selected = [...selected, ...pool]; // Take all we have
-      } else {
-          selected = [...selected, ...pool.slice(0, needed)];
+          console.warn(`Deficit in ${skill}: needed ${needed}, found ${count}`);
       }
   });
 
-  // 5. If there's a deficit, we should theoretically report back or just pad with other skills to reach totalQuestions
+  // 5. If there's a deficit, pad to reach totalQuestions
   if (hasDeficit && selected.length < config.totalQuestions) {
       const deficitCount = config.totalQuestions - selected.length;
-      // We gather all remaining unused questions and take some
       const allUnused = bank.filter(q => !selected.find(s => s.id === q.id));
       const shuffledUnused = shuffleArray(allUnused);
-      selected = [...selected, ...shuffledUnused.slice(0, deficitCount)];
+      
+      let count = 0;
+      for (const q of shuffledUnused) {
+          if (count >= deficitCount) break;
+          if (!selectedTexts.has(q.questionText)) {
+              selectedTexts.add(q.questionText);
+              selected.push(q);
+              count++;
+          }
+      }
   }
 
   // 6. Shuffle the final selected options for each question, then shuffle the question list itself
-  selected = selected.map(q => ({
-      ...q,
-      options: shuffleArray(q.options)
-  }));
+  selected = selected.map(q => {
+      const shuffledOptions = shuffleArray([...q.options]);
+      
+      // Update options keys to A, B, C, D in their new order
+      const correctOpt = q.options.find(o => o.key === q.correctAnswer);
+      let newCorrectKey = q.correctAnswer;
+      
+      const newOptions = shuffledOptions.map((opt, idx) => {
+          const newKey = ['A', 'B', 'C', 'D'][idx] || 'A';
+          if (correctOpt && opt.text === correctOpt.text) {
+              newCorrectKey = newKey;
+          }
+          return { ...opt, key: newKey };
+      });
+
+      return {
+          ...q,
+          options: newOptions,
+          correctAnswer: newCorrectKey
+      };
+  });
   
   // Actually, we usually group by skill so let's sort them listening -> vocabulary -> grammar -> reading to simulate a real linear exam flow
   const order: Record<TocflSkill, number> = { listening: 1, vocabulary: 2, grammar: 3, reading: 4 };
