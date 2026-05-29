@@ -262,18 +262,49 @@ export function AdminMockTests() {
     
     setLoading(true);
     try {
-      // Assuming you have a seed file src/data/tocflQuestionBank.seed.ts
-      const { seedTocflQuestions } = await import("../../../data/tocflQuestionBank.seed");
-      const { tocflQuestionBankPart2 } = await import("../../../data/tocflQuestionBankPart2.seed");
+      const parts = [
+        (await import("../../../data/tocflQuestionBankPart1")).tocflQuestionBankPart1,
+        (await import("../../../data/tocflQuestionBankPart2")).tocflQuestionBankPart2,
+        (await import("../../../data/tocflQuestionBankPart3")).tocflQuestionBankPart3,
+        (await import("../../../data/tocflQuestionBankPart4")).tocflQuestionBankPart4,
+        (await import("../../../data/tocflQuestionBankPart5")).tocflQuestionBankPart5,
+        (await import("../../../data/tocflQuestionBankPart6")).tocflQuestionBankPart6,
+        (await import("../../../data/tocflQuestionBankPart7")).tocflQuestionBankPart7,
+        (await import("../../../data/tocflQuestionBankPart8")).tocflQuestionBankPart8,
+        (await import("../../../data/tocflQuestionBankPart9")).tocflQuestionBankPart9,
+        (await import("../../../data/tocflQuestionBankPart10")).tocflQuestionBankPart10,
+        (await import("../../../data/tocflQuestionBankPart11")).tocflQuestionBankPart11,
+        (await import("../../../data/tocflQuestionBankPart12")).tocflQuestionBankPart12,
+      ];
       
-      const allQuestions = [...seedTocflQuestions, ...tocflQuestionBankPart2];
+      const allQuestions = parts.flat();
+
+      // Firestore batch write supports up to 500 ops per batch
+      const { db } = await import("../../../lib/firebase");
+      const { writeBatch, collection, doc } = await import("firebase/firestore");
+
+      const COL_NAME = 'tocflQuestions';
+      let batch = writeBatch(db);
+      let count = 0;
 
       for (const q of allQuestions) {
-        const cleanedQ = { ...q };
+        const cleanedQ = { ...q, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
         delete cleanedQ.id; // allow firestore to auto generate
-        await tocflQuestionService.addQuestion(cleanedQ as any);
+        const docRef = doc(collection(db, COL_NAME));
+        batch.set(docRef, cleanedQ);
+        count++;
+
+        if (count % 500 === 0) {
+          await batch.commit();
+          batch = writeBatch(db);
+        }
       }
-      alert("Nhập dữ liệu thành công!");
+      
+      if (count % 500 !== 0) {
+        await batch.commit();
+      }
+
+      alert(`Nhập thành công ${count} câu hỏi dữ liệu mẫu lên Firestore!`);
       fetchQuestions();
     } catch (e) {
       console.error(e);
