@@ -6,10 +6,10 @@ export const TOCFL_EXAM_CONFIGS: Record<TocflExamMode, TocflExamConfig> = {
     totalQuestions: 20,
     durationMinutes: 25,
     skillDistribution: {
-      vocabulary: 4,
-      grammar: 4,
-      listening: 10,
-      reading: 2,
+      vocabulary: 5,
+      grammar: 5,
+      listening: 5,
+      reading: 5,
     },
   },
   half: {
@@ -19,8 +19,8 @@ export const TOCFL_EXAM_CONFIGS: Record<TocflExamMode, TocflExamConfig> = {
     skillDistribution: {
       vocabulary: 10,
       grammar: 10,
-      listening: 25,
-      reading: 5,
+      listening: 15,
+      reading: 15,
     },
   },
   full: {
@@ -29,9 +29,9 @@ export const TOCFL_EXAM_CONFIGS: Record<TocflExamMode, TocflExamConfig> = {
     durationMinutes: 120,
     skillDistribution: {
       vocabulary: 20,
-      grammar: 15,
-      listening: 50,
-      reading: 15,
+      grammar: 20,
+      listening: 30,
+      reading: 30,
     },
   },
 };

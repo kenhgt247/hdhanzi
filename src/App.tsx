@@ -35,6 +35,9 @@ import { AdminMockTests } from './pages/Admin/TOCFL';
 import { AdminDialogues } from './pages/Admin/Dialogues';
 import { AdminReports } from './pages/Admin/Reports';
 import { DailyPlanProvider } from './contexts/DailyPlanContext';
+import { GrammarLearning } from './pages/Student/Grammar';
+import { Flashcards } from './pages/Student/Flashcards';
+import { ListeningPractice } from './pages/Student/Listening';
 
 export default function App() {
   return (
@@ -64,6 +67,9 @@ export default function App() {
               <Route path="interview" element={<InterviewPrep />} />
               <Route path="study-plan" element={<StudyPlan />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="grammar" element={<GrammarLearning />} />
+              <Route path="flashcards" element={<Flashcards />} />
+              <Route path="listening" element={<ListeningPractice />} />
             </Route>
 
             {/* Test Pages Full Screen without Navigation */}

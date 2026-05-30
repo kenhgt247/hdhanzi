@@ -2,9 +2,10 @@ import React from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useStudyProgress } from '../../../contexts/StudyProgressContext';
 import { useDailyPlan } from '../../../contexts/DailyPlanContext';
-import { BookOpen, Trophy, Target, Flame, ChevronRight, Zap, Award, Star, Clock } from 'lucide-react';
+import { Award, BookOpen, ChevronRight, Clock, Flame, Target, Trophy, Zap, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
+import { LearningShortcutGrid } from '../../../components/Student/LearningShortcutGrid';
 
 export function StudentDashboard() {
   const { user } = useAuth();
@@ -92,6 +93,9 @@ export function StudentDashboard() {
         <h1 className="text-2xl font-bold text-gray-900">Xin chào, {user?.name || 'Học viên'}!</h1>
         <p className="text-sm text-gray-500">Hôm nay bạn muốn học gì?</p>
       </header>
+
+      {/* Hành trang du học - Quick Actions Grid */}
+      <LearningShortcutGrid />
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border bg-white p-4 sm:p-5 shadow-sm">
@@ -185,7 +189,7 @@ export function StudentDashboard() {
         {/* Background Decor */}
         <div className="absolute right-0 top-0 h-full w-40 bg-gradient-to-l from-blue-50/50 to-transparent pointer-events-none" />
       </div>
-
+      
       <div className="grid gap-6 md:grid-cols-2">
         <div className="rounded-xl border bg-white shadow-sm overflow-hidden flex flex-col">
           <div className="p-4 border-b flex items-center justify-between">

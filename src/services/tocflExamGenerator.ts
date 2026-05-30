@@ -88,16 +88,9 @@ export async function generateTocflExam(params: {
           }
       }
 
-      // Second pass: if still deficit (due to mock data lacking variety), just add anything but clone the ID to make it unique
-      if (count < deficitCount) {
-          for (const q of shuffledUnused) {
-              if (count >= deficitCount) break;
-              // Clone and modify ID to avoid React key collisions
-              const duplicatedQ = { ...q, id: `${q.id}-dup-${count}` };
-              selected.push(duplicatedQ);
-              count++;
-          }
-      }
+      // No second pass. If we still have a deficit, we simply stop.
+      // Duplicating questions gives a broken user experience.
+      // The exam will just have fewer questions than expected.
   }
 
   // 6. Shuffle the final selected options for each question, then shuffle the question list itself

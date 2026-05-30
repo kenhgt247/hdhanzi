@@ -5,6 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useStudyProgress } from '../../../contexts/StudyProgressContext';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
+import { LearningShortcutGrid } from '../../../components/Student/LearningShortcutGrid';
 
 export function Profile() {
   const { user, signOut } = useAuth();
@@ -251,33 +252,8 @@ export function Profile() {
       </div>
 
       {/* Utilities */}
-      <div className="mx-4 rounded-[2rem] border border-gray-100 bg-white overflow-hidden shadow-sm">
-        <div className="p-6 border-b border-gray-50">
-          <h3 className="font-black text-gray-900">Hành trang du học</h3>
-        </div>
-        <div className="p-2 space-y-1">
-          {[
-            { to: "/student/tocfl", icon: FileText, bg: "bg-blue-50", text: "text-blue-600", label: "Luyện thi TOCFL" },
-            { to: "/student/study-plan", icon: PenTool, bg: "bg-indigo-50", text: "text-indigo-600", label: "Kế hoạch học tập" },
-            { to: "/student/interview", icon: Mic, bg: "bg-orange-50", text: "text-orange-600", label: "Luyện phỏng vấn" },
-            { to: "/student/weak-words", icon: AlertCircle, bg: "bg-red-50", text: "text-red-600", label: "Từ vựng cần ôn" },
-            { to: "/student/dictionary", icon: BookA, bg: "bg-teal-50", text: "text-teal-600", label: "Từ điển từ vựng" }
-          ].map((item, idx) => (
-            <NavLink
-              key={idx}
-              to={item.to}
-              className="flex w-full items-center justify-between rounded-2xl px-4 py-4 text-left hover:bg-gray-50 transition-all active:scale-[0.98]"
-            >
-              <div className="flex items-center gap-4">
-                <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl shadow-sm", item.bg, item.text)}>
-                  <item.icon className="h-5 w-5" />
-                </div>
-                <span className="font-bold text-gray-700">{item.label}</span>
-              </div>
-              <ChevronRight className="h-5 w-5 text-gray-300" />
-            </NavLink>
-          ))}
-        </div>
+      <div className="mx-4">
+        <LearningShortcutGrid />
       </div>
 
       {/* Support / Contact - Mobile & Desktop */}

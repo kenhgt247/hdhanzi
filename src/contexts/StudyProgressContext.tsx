@@ -178,20 +178,25 @@ export const StudyProgressProvider = ({ children }: { children: ReactNode }) => 
       } catch (e2) {}
     }
 
-    // Firebase update (debounce or throttled if needed, but for these infrequent stats it's okay)
+    // Firebase update 
     if (firebaseUser) {
       const userRef = doc(db, 'users', firebaseUser.uid);
-      updateDoc(userRef, {
+      
+      const payload: any = {
         targetLevel,
         currentStreak,
-        lastActiveDate,
-        lastLessonId,
         learnedWordIds,
         completedLessonIds,
-        dailyStats: dailyStats, // Syncing the map for now since it's relatively small
+        dailyStats: dailyStats,
         updatedAt: serverTimestamp()
-      }).catch(e => {
+      };
+      
+      if (lastActiveDate !== null) payload.lastActiveDate = lastActiveDate;
+      if (lastLessonId !== null) payload.lastLessonId = lastLessonId;
+
+      updateDoc(userRef, payload).catch(e => {
         // If document doesn't exist yet, we'll wait for AuthContext to create it
+        console.error("StudyProgress sync error", e);
       });
     }
   }, [dailyStats, currentStreak, lastActiveDate, targetLevel, lastLessonId, learnedWordIds, completedLessonIds, firebaseUser]);
