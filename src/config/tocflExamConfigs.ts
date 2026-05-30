@@ -6,10 +6,10 @@ export const TOCFL_EXAM_CONFIGS: Record<TocflExamMode, TocflExamConfig> = {
     totalQuestions: 20,
     durationMinutes: 25,
     skillDistribution: {
-      vocabulary: 5,
-      grammar: 5,
-      listening: 5,
-      reading: 5,
+      vocabulary: 4,
+      grammar: 4,
+      listening: 10,
+      reading: 2,
     },
   },
   half: {
@@ -19,8 +19,8 @@ export const TOCFL_EXAM_CONFIGS: Record<TocflExamMode, TocflExamConfig> = {
     skillDistribution: {
       vocabulary: 10,
       grammar: 10,
-      listening: 15,
-      reading: 15,
+      listening: 25,
+      reading: 5,
     },
   },
   full: {
@@ -28,11 +28,10 @@ export const TOCFL_EXAM_CONFIGS: Record<TocflExamMode, TocflExamConfig> = {
     totalQuestions: 100,
     durationMinutes: 120,
     skillDistribution: {
-      vocabulary: 0, // In standard TOCFL, full test is split mostly 50 listening, 50 reading. 
-      // Vocab/Grammar are tested inside reading portions. We'll map them explicitly here:
-      grammar: 0,
+      vocabulary: 20,
+      grammar: 15,
       listening: 50,
-      reading: 50,
+      reading: 15,
     },
   },
 };

@@ -143,11 +143,14 @@ export function TOCFL() {
                      <div>
                          <label className="text-sm font-bold text-gray-700 mb-2 block">Band</label>
                          <div className="flex gap-3">
-                             {(['A', 'B', 'C'] as TocflQuestionBand[]).map(band => (
-                                 <button key={band} onClick={() => { setSelectedBand(band); setSelectedLevel(band === 'A' ? 1 : band === 'B' ? 3 : 5); }} className={cn("flex-1 py-3 rounded-2xl font-bold border-2 transition-all", selectedBand === band ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-100 hover:border-gray-200 text-gray-500")}>
+                             {(['A', 'B'] as TocflQuestionBand[]).map(band => (
+                                 <button key={band} onClick={() => { setSelectedBand(band); setSelectedLevel(band === 'A' ? 1 : 3); }} className={cn("flex-1 py-3 rounded-2xl font-bold border-2 transition-all", selectedBand === band ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-100 hover:border-gray-200 text-gray-500")}>
                                      Band {band}
                                  </button>
                              ))}
+                             <button disabled className="flex-1 py-3 rounded-2xl font-bold border-2 border-gray-100 bg-gray-50 text-gray-400 cursor-not-allowed">
+                                Band C (Sắp có)
+                             </button>
                          </div>
                      </div>
                      <div>
