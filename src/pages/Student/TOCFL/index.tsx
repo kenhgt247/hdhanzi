@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Clock, Target, PlayCircle, BarChart2, BookX, History, Trophy, ExternalLink, Globe } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { PlayCircle, BarChart2, History, Trophy, ExternalLink, Globe } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { cn } from '../../../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -13,7 +13,9 @@ import { TocflWrongQuestionPage } from './TocflWrongQuestionPage';
 
 export function TOCFL() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const isGuest = !user || user.id === 'guest';
   
   const [activeTab, setActiveTab] = useState<'mock' | 'wrong' | 'sctop'>('mock');
   const [loading, setLoading] = useState(false);
@@ -26,7 +28,7 @@ export function TOCFL() {
 
   useEffect(() => {
      async function loadStats() {
-        if (!user) return;
+        if (!user || user.id === 'guest') return;
         try {
            const history = await tocflResultService.getResultsByUser(user.id);
            if (history.length > 0) {
@@ -42,8 +44,9 @@ export function TOCFL() {
   }, [user]);
 
   const handleStartExam = async () => {
-      if (!user) {
-          alert('Vui lòng đăng nhập để thi thử.');
+      if (!user || user.id === 'guest') {
+          // Khách: đưa sang trang đăng nhập, đăng nhập xong quay lại đây
+          navigate('/login', { state: { from: location } });
           return;
       }
       setLoading(true);
@@ -84,147 +87,141 @@ export function TOCFL() {
       }
   };
 
+  const modeName: Record<TocflExamMode, string> = { quick: 'Luyện nhanh', half: 'Nửa đề', full: 'Thi như thật' };
+  const bandLevels: Record<TocflQuestionBand, TocflQuestionLevel[]> = { A: [1, 2], B: [3, 4], C: [5, 6] };
+  const levelName: Record<number, string> = { 1: 'Cấp 1 · A1', 2: 'Cấp 2 · A2', 3: 'Cấp 3 · B1', 4: 'Cấp 4 · B2', 5: 'Cấp 5 · C1', 6: 'Cấp 6 · C2' };
+  const chip = (active: boolean) => cn(
+      "rounded-2xl border px-4 py-3 text-left transition-colors",
+      active ? "border-ink bg-ink text-white" : "border-gray-200 bg-white text-ink hover:border-gray-300"
+  );
+
   return (
-    <div className="space-y-6 h-full flex flex-col pb-20 md:pb-0">
+    <div className="space-y-6 h-full flex flex-col pb-8">
       <header className="flex-none">
-        <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
-            <BookOpen className="w-8 h-8 text-blue-600" /> Luyện thi TOCFL Động
-        </h1>
-        <p className="text-gray-500 font-medium mt-2">Hệ thống tạo đề tự động từ ngân hàng câu hỏi, bám sát cấu trúc TOCFL thực tế.</p>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">Thi thử TOCFL</h1>
+        <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-gray-500">Đề được tạo theo cấu trúc kỳ thi thật. Làm xong có điểm, biết cấp độ và xem lại câu sai.</p>
       </header>
 
-      <div className="flex-none border-b border-gray-200">
-        <nav className="-mb-px flex space-x-6 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setActiveTab('mock')}
-            className={cn(
-              "whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm transition-colors",
-              activeTab === 'mock'
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            )}
-          >
-            Mở Phòng Thi
-          </button>
-          <button
-            onClick={() => setActiveTab('wrong')}
-            className={cn(
-              "whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-1",
-              activeTab === 'wrong'
-                ? "border-rose-500 text-rose-600"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            )}
-          >
-             <BookX className="w-4 h-4" />
-             Quản Lý Câu Sai
-          </button>
-          <button
-            onClick={() => setActiveTab('sctop')}
-            className={cn(
-              "whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm transition-colors",
-              activeTab === 'sctop'
-                ? "border-gray-800 text-gray-900"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            )}
-          >
-            Đề SC-TOP
-          </button>
-        </nav>
+      <div className="flex-none -mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide md:mx-0 md:px-0">
+          {([
+            ['mock', 'Phòng thi'],
+            ['wrong', 'Câu đã sai'],
+            ['sctop', 'Đề chính thức SC-TOP'],
+          ] as const).map(([tab, label]) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                activeTab === tab ? "border-ink bg-ink text-white" : "border-gray-200 bg-white text-ink hover:border-gray-300"
+              )}
+            >
+              {label}
+            </button>
+          ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-6 relative">
+      <div className="flex-1 relative">
       {activeTab === 'mock' && (
-        <motion.div initial={{opacity:0}} animate={{opacity:1}} className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl">
-          <div className="md:col-span-2 space-y-6">
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100">
-                  <h2 className="text-xl font-bold mb-6 flex items-center gap-2"><Target className="w-5 h-5 text-blue-600"/> 1. Chọn cấp độ</h2>
-                  
-                  <div className="space-y-4">
-                     <div>
-                         <label className="text-sm font-bold text-gray-700 mb-2 block">Band</label>
-                         <div className="flex gap-3">
-                             {(['A', 'B'] as TocflQuestionBand[]).map(band => (
-                                 <button key={band} onClick={() => { setSelectedBand(band); setSelectedLevel(band === 'A' ? 1 : 3); }} className={cn("flex-1 py-3 rounded-2xl font-bold border-2 transition-all", selectedBand === band ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-100 hover:border-gray-200 text-gray-500")}>
-                                     Band {band}
-                                 </button>
-                             ))}
-                             <button disabled className="flex-1 py-3 rounded-2xl font-bold border-2 border-gray-100 bg-gray-50 text-gray-400 cursor-not-allowed">
-                                Band C (Sắp có)
-                             </button>
-                         </div>
-                     </div>
-                     <div>
-                         <label className="text-sm font-bold text-gray-700 mb-2 block">Level</label>
-                         <div className="flex gap-3">
-                             {selectedBand === 'A' && ([1, 2] as TocflQuestionLevel[]).map(level => (
-                                 <button key={level} onClick={() => setSelectedLevel(level)} className={cn("flex-1 py-3 rounded-2xl font-bold border-2 transition-all", selectedLevel === level ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-100 hover:border-gray-200 text-gray-500")}>Level {level}</button>
-                             ))}
-                             {selectedBand === 'B' && ([3, 4] as TocflQuestionLevel[]).map(level => (
-                                 <button key={level} onClick={() => setSelectedLevel(level)} className={cn("flex-1 py-3 rounded-2xl font-bold border-2 transition-all", selectedLevel === level ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-100 hover:border-gray-200 text-gray-500")}>Level {level}</button>
-                             ))}
-                             {selectedBand === 'C' && ([5, 6] as TocflQuestionLevel[]).map(level => (
-                                 <button key={level} onClick={() => setSelectedLevel(level)} className={cn("flex-1 py-3 rounded-2xl font-bold border-2 transition-all", selectedLevel === level ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-100 hover:border-gray-200 text-gray-500")}>Level {level}</button>
-                             ))}
-                         </div>
-                     </div>
+        <motion.div initial={{opacity:0}} animate={{opacity:1}} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 space-y-5">
+              <section>
+                  <h2 className="mb-3 text-base font-bold text-ink">1. Chọn cấp độ</h2>
+                  <div className="grid grid-cols-3 gap-2">
+                      {(['A', 'B', 'C'] as TocflQuestionBand[]).map(band => {
+                          const disabled = band === 'C';
+                          return (
+                              <button
+                                  key={band}
+                                  disabled={disabled}
+                                  onClick={() => { setSelectedBand(band); setSelectedLevel(bandLevels[band][0]); }}
+                                  className={cn(chip(selectedBand === band), "text-center", disabled && "cursor-not-allowed opacity-50 hover:border-gray-200")}
+                              >
+                                  <span className="block text-[15px] font-extrabold">Band {band}</span>
+                                  <span className="block text-xs opacity-75">{disabled ? 'Sắp có' : band === 'A' ? 'Cấp 1–2' : 'Cấp 3–4'}</span>
+                              </button>
+                          );
+                      })}
                   </div>
-              </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                      {bandLevels[selectedBand].map(level => (
+                          <button
+                              key={level}
+                              onClick={() => setSelectedLevel(level)}
+                              className={cn(
+                                  "rounded-2xl border py-2.5 text-sm font-bold transition-colors",
+                                  selectedLevel === level ? "border-brand-600 bg-brand-50 text-brand-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                              )}
+                          >
+                              {levelName[level]}
+                          </button>
+                      ))}
+                  </div>
+              </section>
 
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100">
-                  <h2 className="text-xl font-bold mb-6 flex items-center gap-2"><Clock className="w-5 h-5 text-blue-600"/> 2. Chọn chế độ thi</h2>
-                  <div className="grid sm:grid-cols-3 gap-4">
+              <section>
+                  <h2 className="mb-3 text-base font-bold text-ink">2. Chọn kiểu thi</h2>
+                  <div className="grid gap-2 sm:grid-cols-3">
                       {(['quick', 'half', 'full'] as TocflExamMode[]).map(mode => {
                           const config = TOCFL_EXAM_CONFIGS[mode];
                           return (
-                             <button key={mode} onClick={() => setSelectedMode(mode)} className={cn("p-5 rounded-2xl border-2 text-left transition-all", selectedMode === mode ? "border-blue-600 bg-blue-50" : "border-gray-100 hover:border-gray-200")}>
-                                 <h3 className={cn("font-bold text-lg mb-1", selectedMode === mode ? "text-blue-900" : "text-gray-900")}>
-                                     {mode === 'quick' ? 'Luyện nhanh' : mode === 'half' ? 'Nửa đề' : 'Thi thật (Full)'}
-                                 </h3>
-                                 <p className={cn("text-sm font-medium", selectedMode === mode ? "text-blue-700" : "text-gray-500")}>
-                                     {config.totalQuestions} câu • {config.durationMinutes} phút
-                                 </p>
+                             <button key={mode} onClick={() => setSelectedMode(mode)} className={chip(selectedMode === mode)}>
+                                 <span className="block text-[15px] font-bold">{modeName[mode]}</span>
+                                 <span className="block text-sm opacity-75">{config.totalQuestions} câu · {config.durationMinutes} phút</span>
                              </button>
                           )
                       })}
                   </div>
-              </div>
-              
-              <button 
-                  onClick={handleStartExam} 
-                  disabled={loading}
-                  className="w-full py-5 bg-gray-900 text-white rounded-2xl font-black text-lg flex items-center justify-center gap-2 hover:bg-gray-800 disabled:opacity-50 transition-all shadow-xl shadow-gray-900/10 hover:-translate-y-1"
-              >
-                  {loading ? <span className="animate-pulse">Đang rọc phách tạo đề...</span> : <><PlayCircle className="w-6 h-6"/> Bắt Đầu Làm Bài</>}
-              </button>
+              </section>
+
+              <section className="relative overflow-hidden rounded-3xl bg-ink p-6 text-white">
+                  <span className="pointer-events-none absolute -right-2 -top-4 font-serif text-[7rem] font-bold leading-none text-white/[0.07]">考</span>
+                  <p className="text-sm text-white/70">Đề sẽ làm</p>
+                  <p className="mt-0.5 text-xl font-extrabold">Band {selectedBand} · {levelName[selectedLevel]} · {modeName[selectedMode]}</p>
+                  <p className="mt-1 text-sm text-white/70">
+                      {TOCFL_EXAM_CONFIGS[selectedMode].totalQuestions} câu nghe và đọc, làm trong {TOCFL_EXAM_CONFIGS[selectedMode].durationMinutes} phút.
+                  </p>
+                  <button
+                      onClick={handleStartExam}
+                      disabled={loading}
+                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 py-4 text-base font-extrabold transition-colors hover:bg-brand-500 disabled:opacity-60"
+                  >
+                      {loading ? <span className="animate-pulse">Đang tạo đề…</span> : <><PlayCircle className="h-5 w-5"/> {isGuest ? 'Đăng nhập để bắt đầu thi' : 'Bắt đầu thi'}</>}
+                  </button>
+              </section>
           </div>
 
-          <div className="space-y-6">
-             <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-                <h3 className="font-bold text-gray-900 mb-6 flex items-center gap-2"><BarChart2 className="w-5 h-5 text-emerald-600"/> Thống kê cá nhân</h3>
-                <div className="space-y-4">
-                    <div className="p-4 rounded-2xl bg-gray-50 flex items-center justify-between border border-gray-100">
-                        <span className="font-semibold text-gray-600">Số lần thi</span>
-                        <span className="font-black text-xl text-gray-900">{stats.totalAttempts}</span>
+          <div className="space-y-4">
+             <section className="rounded-3xl border border-gray-200 bg-white p-5">
+                <h3 className="mb-4 flex items-center gap-2 font-bold text-ink"><BarChart2 className="h-5 w-5 text-jade-600"/> Kết quả của bạn</h3>
+                {isGuest ? (
+                    <p className="text-sm text-gray-500">Đăng nhập để lưu điểm các lần thi và theo dõi tiến bộ.</p>
+                ) : (
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="rounded-2xl bg-gray-50 p-3">
+                            <p className="text-xl font-extrabold text-ink">{stats.totalAttempts}</p>
+                            <p className="text-xs font-semibold text-gray-500">lần thi</p>
+                        </div>
+                        <div className="rounded-2xl bg-brand-50 p-3">
+                            <p className="text-xl font-extrabold text-brand-700">{stats.highestScore}%</p>
+                            <p className="flex items-center justify-center gap-1 text-xs font-semibold text-brand-700"><Trophy className="h-3 w-3"/> cao nhất</p>
+                        </div>
+                        <div className="rounded-2xl bg-jade-50 p-3">
+                            <p className="text-xl font-extrabold text-jade-700">{stats.lastScore}%</p>
+                            <p className="text-xs font-semibold text-jade-700">gần nhất</p>
+                        </div>
                     </div>
-                    <div className="p-4 rounded-2xl bg-orange-50 flex items-center justify-between border border-orange-100">
-                        <span className="font-semibold text-orange-800 flex items-center gap-2"><Trophy className="w-4 h-4"/> Điểm cao nhất</span>
-                        <span className="font-black text-xl text-orange-600">{stats.highestScore}%</span>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-blue-50 flex items-center justify-between border border-blue-100">
-                        <span className="font-semibold text-blue-800">Điểm gần nhất</span>
-                        <span className="font-black text-xl text-blue-600">{stats.lastScore}%</span>
-                    </div>
-                </div>
-             </div>
+                )}
+             </section>
 
-             <button onClick={() => navigate('/student/tocfl/history')} className="w-full bg-white border border-gray-200 p-6 rounded-3xl hover:bg-gray-50 transition-colors flex items-center gap-4 group text-left shadow-sm">
-                 <div className="w-12 h-12 rounded-full border-2 border-gray-200 text-gray-500 flex items-center justify-center shrink-0 group-hover:bg-gray-900 group-hover:text-white group-hover:border-gray-900 transition-colors">
-                     <History className="w-6 h-6" />
-                 </div>
-                 <div>
-                     <h4 className="font-bold text-gray-900">Lịch sử thi</h4>
-                     <p className="text-sm text-gray-500 font-medium">Xem phân tích & chi tiết lỗi</p>
-                 </div>
+             <button onClick={() => navigate('/student/tocfl/history')} className="group flex w-full items-center gap-4 rounded-3xl border border-gray-200 bg-white p-5 text-left transition-colors hover:bg-gray-50">
+                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-ink transition-colors group-hover:bg-ink group-hover:text-white">
+                     <History className="h-5 w-5" />
+                 </span>
+                 <span>
+                     <span className="block font-bold text-ink">Lịch sử thi</span>
+                     <span className="block text-sm text-gray-500">Xem lại từng đề và câu sai</span>
+                 </span>
              </button>
           </div>
         </motion.div>
@@ -235,7 +232,7 @@ export function TOCFL() {
       )}
 
       {activeTab === 'sctop' && (
-        <div className="h-full flex flex-col min-h-0 bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="h-[75vh] flex flex-col min-h-0 bg-white rounded-3xl border border-gray-200 overflow-hidden">
           <div className="flex-none p-3 border-b flex justify-between items-center bg-gray-50">
              <div className="flex items-center gap-2 text-sm text-gray-700">
                <Globe className="h-4 w-4 text-blue-500" />

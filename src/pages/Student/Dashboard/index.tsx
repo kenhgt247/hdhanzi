@@ -1,297 +1,184 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, ChevronRight, Award, Clock, Flame, BookOpen, Target } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useStudyProgress } from '../../../contexts/StudyProgressContext';
 import { useDailyPlan } from '../../../contexts/DailyPlanContext';
-import { Award, BookOpen, ChevronRight, Clock, Flame, Target, Trophy, Zap, Star } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { cn } from '../../../lib/utils';
 import { LearningShortcutGrid } from '../../../components/Student/LearningShortcutGrid';
+import { getLessons, fetchLessons } from '../../../services/lessonService';
+import { Lesson } from '../../../types/lesson';
+import { nextTocflLevel } from '../../../config/tocflLevels';
+import { cn } from '../../../lib/utils';
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 11) return 'Chào buổi sáng';
+  if (h < 14) return 'Chào buổi trưa';
+  if (h < 18) return 'Chào buổi chiều';
+  return 'Chào buổi tối';
+}
 
 export function StudentDashboard() {
   const { user } = useAuth();
-  const { currentStreak, totalWordsLearned, totalDaysActive, dailyStats, completedLessonIds } = useStudyProgress();
+  const { currentStreak, totalWordsLearned, dailyStats, completedLessonIds, lastLessonId } = useStudyProgress();
   const { plan } = useDailyPlan();
   const navigate = useNavigate();
+  const [lessons, setLessons] = useState<Lesson[]>(() => getLessons());
 
-  // Calculate total minutes studied
-  const totalMinutesStudied = Object.values(dailyStats).reduce((sum, stat) => sum + (stat.minutesStudied || 0), 0);
-  const completedLessonsCount = completedLessonIds?.length || 0;
+  useEffect(() => {
+    fetchLessons().then(setLessons).catch(() => {});
+  }, []);
 
-  // Define achievements
-  const achievements = [
-    {
-      id: 'streak_3',
-      name: 'Rực lửa',
-      description: 'Học liên tục 3 ngày',
-      icon: Flame,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-100',
-      progress: Math.min(currentStreak, 3),
-      max: 3,
-      achieved: currentStreak >= 3,
-    },
-    {
-      id: 'words_50',
-      name: 'Ngân hàng từ vựng 1',
-      description: 'Học 50 từ vựng',
-      icon: BookOpen,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-100',
-      progress: Math.min(totalWordsLearned, 50),
-      max: 50,
-      achieved: totalWordsLearned >= 50,
-    },
-    {
-      id: 'words_500',
-      name: 'Ngân hàng từ vựng 2',
-      description: 'Học 500 từ vựng',
-      icon: BookOpen,
-      color: 'text-indigo-500',
-      bgColor: 'bg-indigo-100',
-      progress: Math.min(totalWordsLearned, 500),
-      max: 500,
-      achieved: totalWordsLearned >= 500,
-    },
-    {
-      id: 'time_120',
-      name: 'Ong chăm chỉ',
-      description: 'Học tổng cộng 120 phút',
-      icon: Clock,
-      color: 'text-emerald-500',
-      bgColor: 'bg-emerald-100',
-      progress: Math.min(totalMinutesStudied, 120),
-      max: 120,
-      achieved: totalMinutesStudied >= 120,
-    },
-    {
-      id: 'lessons_5',
-      name: 'Kẻ chinh phục',
-      description: 'Hoàn thành 5 bài học',
-      icon: Target,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-100',
-      progress: Math.min(completedLessonsCount, 5),
-      max: 5,
-      achieved: completedLessonsCount >= 5,
-    },
-    {
-      id: 'lessons_all',
-      name: 'Bậc thầy TOCFL',
-      description: 'Hoàn thành 50 bài học',
-      icon: Award,
-      color: 'text-amber-500',
-      bgColor: 'bg-amber-100',
-      progress: Math.min(completedLessonsCount, 50),
-      max: 50,
-      achieved: completedLessonsCount >= 50,
-    }
+  const isGuest = !user || user.id === 'guest';
+  const firstName = !isGuest && user?.name ? user.name.trim().split(/\s+/).slice(-1)[0] : '';
+
+  // Bài học tiếp theo: bài đang học dở, nếu không thì bài đầu tiên chưa xong
+  const nextLesson = useMemo(() => {
+    const sorted = [...lessons].sort((a, b) => a.day - b.day);
+    const last = sorted.find((l) => l.id === lastLessonId);
+    if (last && !completedLessonIds.includes(last.id)) return last;
+    return sorted.find((l) => !completedLessonIds.includes(l.id)) || sorted[0];
+  }, [lessons, lastLessonId, completedLessonIds]);
+
+  const level = nextTocflLevel(totalWordsLearned);
+  const levelPct = Math.min(100, Math.round((totalWordsLearned / level.words) * 100));
+  const tasks = plan?.tasks?.slice(0, 4) || [];
+  const totalMinutes = Object.values(dailyStats).reduce((s, d) => s + (d.minutesStudied || 0), 0);
+
+  const badges = [
+    { name: 'Học 3 ngày liền', icon: Flame, done: currentStreak >= 3 },
+    { name: '50 từ đầu tiên', icon: BookOpen, done: totalWordsLearned >= 50 },
+    { name: '120 phút học', icon: Clock, done: totalMinutes >= 120 },
+    { name: 'Xong 5 bài', icon: Target, done: completedLessonIds.length >= 5 },
+    { name: '500 từ', icon: Award, done: totalWordsLearned >= 500 },
   ];
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-6 pb-8">
       <header>
-        <h1 className="text-2xl font-bold text-gray-900">Xin chào, {user?.name || 'Học viên'}!</h1>
-        <p className="text-sm text-gray-500">Hôm nay bạn muốn học gì?</p>
+        <p className="text-sm font-medium text-gray-500">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
+        <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Hôm nay học gì nhỉ?</h1>
       </header>
 
-      {/* Hành trang du học - Quick Actions Grid */}
+      <div className="grid gap-4 lg:grid-cols-5">
+        {/* Học tiếp */}
+        {nextLesson && (
+          <button
+            onClick={() => navigate(`/student/lessons/${nextLesson.id}`)}
+            className="group relative overflow-hidden rounded-3xl bg-ink p-6 text-left text-white lg:col-span-3"
+          >
+            <span className="pointer-events-none absolute -right-4 -bottom-8 font-serif text-[9rem] font-bold leading-none text-white/[0.07]">學</span>
+            <p className="text-sm font-medium text-white/70">Học tiếp · Ngày {nextLesson.day}</p>
+            <h2 className="mt-1 text-2xl font-extrabold leading-tight">{nextLesson.title}</h2>
+            <p className="mt-1 line-clamp-2 max-w-md text-sm text-white/70">{nextLesson.topic}</p>
+            <span className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-[15px] font-bold transition-colors group-hover:bg-brand-500">
+              Học tiếp <ArrowRight className="h-4 w-4" />
+            </span>
+          </button>
+        )}
+
+        {/* Tiến độ tới cấp TOCFL */}
+        <button
+          onClick={() => navigate('/student/lessons')}
+          className="rounded-3xl border border-gray-200 bg-white p-6 text-left transition-shadow hover:shadow-sm lg:col-span-2"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-500">Tiến độ tới {level.name}</p>
+            <ChevronRight className="h-4 w-4 text-gray-400" />
+          </div>
+          <p className="mt-2 text-3xl font-extrabold text-ink">
+            {totalWordsLearned}<span className="text-lg font-bold text-gray-400">/{level.words} từ</span>
+          </p>
+          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-gray-100">
+            <div className="h-full rounded-full bg-jade-600 transition-all duration-700" style={{ width: `${levelPct}%` }} />
+          </div>
+          <p className="mt-3 text-sm text-gray-500">
+            {currentStreak > 0 ? `Bạn đã học ${currentStreak} ngày liền. Giữ chuỗi nhé!` : 'Học một chút mỗi ngày để giữ chuỗi.'}
+          </p>
+        </button>
+      </div>
+
+      {/* Mục tiêu hôm nay */}
+      <section className="rounded-3xl border border-gray-200 bg-white p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-ink">Mục tiêu hôm nay</h2>
+          <span className="text-sm font-semibold text-gray-500">
+            {plan?.completedTasks || 0}/{plan?.totalTasks || tasks.length} xong
+          </span>
+        </div>
+        {tasks.length === 0 ? (
+          <p className="text-sm text-gray-500">Đang chuẩn bị nhiệm vụ cho hôm nay…</p>
+        ) : (
+          <div className="space-y-2">
+            {tasks.map((t) => {
+              const done = t.status === 'completed';
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => navigate('/student/today')}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors',
+                    done ? 'border-jade-200 bg-jade-50' : 'border-gray-200 hover:bg-gray-50'
+                  )}
+                >
+                  <span className={cn(
+                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2',
+                    done ? 'border-jade-600 bg-jade-600 text-white' : 'border-gray-300'
+                  )}>
+                    {done && <Check className="h-3.5 w-3.5 stroke-[3px]" />}
+                  </span>
+                  <span className={cn('flex-1 text-[15px] font-semibold', done ? 'text-gray-500 line-through' : 'text-ink')}>{t.title}</span>
+                  <span className="text-sm font-semibold text-gray-400">{Math.min(t.completedCount, t.targetCount)}/{t.targetCount}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <button
+          onClick={() => navigate('/student/today')}
+          className="mt-4 w-full rounded-2xl bg-brand-600 py-3 text-[15px] font-bold text-white transition-colors hover:bg-brand-700"
+        >
+          Làm nhiệm vụ hôm nay
+        </button>
+      </section>
+
       <LearningShortcutGrid />
 
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border bg-white p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-blue-100 p-2 text-blue-600 shrink-0">
-              <Target className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] sm:text-sm text-gray-500 truncate">Mục tiêu</p>
-              <p className="font-semibold text-gray-900 text-sm sm:text-base truncate">{user?.targetLevel || 'Beginner'}</p>
-            </div>
-          </div>
+      {/* Thi thử */}
+      <section className="flex flex-col gap-4 rounded-3xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 font-serif text-3xl font-bold text-brand-600">考</span>
+        <div className="flex-1">
+          <h2 className="text-lg font-bold text-ink">Thi thử TOCFL</h2>
+          <p className="text-sm text-gray-500">Đề theo đúng cấu trúc thi thật, có điểm và cấp độ ngay sau khi làm.</p>
         </div>
+        <button
+          onClick={() => navigate('/student/tocfl')}
+          className="rounded-xl border-2 border-ink px-5 py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-ink hover:text-white"
+        >
+          Vào thi thử
+        </button>
+      </section>
 
-        <div className="rounded-xl border bg-white p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-orange-100 p-2 text-orange-600 shrink-0">
-              <Flame className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] sm:text-sm text-gray-500 truncate">Chuỗi ngày</p>
-              <p className="font-semibold text-gray-900 text-sm sm:text-base truncate">{currentStreak} Ngày</p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="rounded-xl border bg-white p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-green-100 p-2 text-green-600 shrink-0">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] sm:text-sm text-gray-500 truncate">Từ đã học</p>
-              <p className="font-semibold text-gray-900 text-sm sm:text-base truncate">{totalWordsLearned}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-xl border bg-white p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-purple-100 p-2 text-purple-600 shrink-0">
-              <Trophy className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] sm:text-sm text-gray-500 truncate">Ngày hoạt động</p>
-              <p className="font-semibold text-gray-900 text-sm sm:text-base truncate">{totalDaysActive} Ngày</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Daily Roadmap Card */}
-      <div 
-        onClick={() => navigate('/student/today')}
-        className="group relative cursor-pointer overflow-hidden rounded-3xl border bg-white p-6 shadow-sm transition-all hover:shadow-md hover:border-blue-200"
-      >
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 text-blue-600 font-bold text-sm mb-3">
-              <Zap className="h-4 w-4 fill-current" />
-              <span>TIẾN ĐỘ LỘ TRÌNH HÔM NAY</span>
-            </div>
-            <h2 className="text-2xl font-black text-gray-900 mb-4">
-              Cố gắng đạt mục tiêu của ngày nào!
-            </h2>
-            
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-bold text-gray-500 mb-1">
-                <span>Hoàn thành {plan?.progressPercent || 0}%</span>
-                <span>{plan?.completedTasks || 0}/{plan?.totalTasks || 0} Nhiệm vụ</span>
-              </div>
-              <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-blue-600 rounded-full transition-all duration-1000"
-                  style={{ width: `${plan?.progressPercent || 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex flex-col items-center justify-center h-20 w-20 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100">
-               <span className="text-2xl font-black">{plan?.progressPercent || 0}%</span>
-            </div>
-            <button className="flex items-center justify-center h-12 w-12 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200 group-hover:scale-110 transition-transform">
-              <ChevronRight className="h-6 w-6" />
-            </button>
-          </div>
-        </div>
-        
-        {/* Background Decor */}
-        <div className="absolute right-0 top-0 h-full w-40 bg-gradient-to-l from-blue-50/50 to-transparent pointer-events-none" />
-      </div>
-      
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-xl border bg-white shadow-sm overflow-hidden flex flex-col">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="text-lg font-bold text-gray-900">Bài học mới</h2>
-            <button onClick={() => navigate('/student/lessons')} className="text-blue-600 text-sm font-semibold hover:underline">
-               Xem tất cả
-            </button>
-          </div>
-          <div className="p-4">
-            <div 
-              onClick={() => navigate('/student/lessons/lesson_1')}
-              className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-gray-50/50 cursor-pointer active:scale-[0.98] transition-all hover:border-blue-200 group"
+      {/* Huy hiệu */}
+      <section>
+        <h2 className="mb-3 text-lg font-bold text-ink">Huy hiệu</h2>
+        <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+          {badges.map((b) => (
+            <div
+              key={b.name}
+              className={cn(
+                'flex w-28 shrink-0 flex-col items-center gap-2 rounded-2xl border p-3 text-center',
+                b.done ? 'border-brand-200 bg-brand-50' : 'border-gray-200 bg-white opacity-60'
+              )}
             >
-              <div className="min-w-0">
-                <h3 className="font-bold text-gray-900 text-sm sm:text-base truncate">Chào hỏi & Làm quen</h3>
-                <p className="text-xs text-gray-500 mt-1 truncate">15 từ vựng • 10 câu giao tiếp</p>
-              </div>
-              <div className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white group-hover:bg-blue-700 whitespace-nowrap">
-                Học ngay
-              </div>
+              <span className={cn('flex h-10 w-10 items-center justify-center rounded-full', b.done ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-400')}>
+                <b.icon className="h-5 w-5" />
+              </span>
+              <span className="text-xs font-semibold leading-tight text-ink">{b.name}</span>
             </div>
-          </div>
+          ))}
         </div>
-        
-        <div className="rounded-xl border bg-white shadow-sm overflow-hidden flex flex-col">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="text-lg font-bold text-gray-900">Thi thử TOCFL</h2>
-            <button onClick={() => navigate('/student/tocfl')} className="text-blue-600 text-sm font-semibold hover:underline">
-               Xem đề thi
-            </button>
-          </div>
-          <div className="p-4">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-4 text-white">
-              <p className="text-sm font-bold opacity-90 mb-1">KIỂM TRA TRÌNH ĐỘ</p>
-              <h3 className="text-xl font-black mb-4">Sẵn sàng cho kỳ thi thật?</h3>
-              <button 
-                onClick={() => navigate('/student/tocfl')}
-                className="w-full py-2 bg-white text-blue-600 rounded-lg font-bold text-sm shadow-lg active:scale-95 transition-transform"
-              >
-                Vào thi ngay
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Achievements Section */}
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-          <Award className="w-5 h-5 text-amber-500" /> Thành tựu của bạn
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {achievements.map((achievement) => {
-            const Icon = achievement.icon;
-            return (
-              <div 
-                key={achievement.id} 
-                className={cn(
-                  "p-4 rounded-xl border relative overflow-hidden transition-all",
-                  achievement.achieved 
-                    ? "bg-amber-50/30 border-amber-200" 
-                    : "bg-gray-50/50 border-gray-100 grayscale-[0.6] opacity-80"
-                )}
-              >
-                {achievement.achieved && (
-                  <div className="absolute top-2 right-2 text-amber-500">
-                    <Star className="w-4 h-4 fill-current" />
-                  </div>
-                )}
-                <div className="flex items-center gap-3 mb-3">
-                  <div className={cn("p-2.5 rounded-xl shrink-0", achievement.bgColor, achievement.color)}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className={cn("font-bold text-sm truncate", achievement.achieved ? "text-gray-900" : "text-gray-600")}>
-                      {achievement.name}
-                    </h3>
-                    <p className="text-xs text-gray-500 truncate">{achievement.description}</p>
-                  </div>
-                </div>
-                
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] font-semibold text-gray-500">
-                    <span>{achievement.progress} / {achievement.max}</span>
-                    <span>{Math.round((achievement.progress / achievement.max) * 100)}%</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
-                    <div 
-                      className={cn(
-                        "h-full rounded-full transition-all duration-1000",
-                        achievement.achieved ? "bg-amber-500" : "bg-gray-400"
-                      )}
-                      style={{ width: `${(achievement.progress / achievement.max) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }
-

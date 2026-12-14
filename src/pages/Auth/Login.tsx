@@ -74,21 +74,21 @@ export function Login() {
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-gray-50">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-600 border-t-transparent"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md space-y-8 rounded-2xl bg-white p-8 shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-cream px-4 py-12 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md space-y-8 rounded-3xl border border-gray-200 bg-white p-8 shadow-[0_8px_24px_rgba(28,35,51,0.06)]">
         <div className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
-            <GraduationCap className="h-10 w-10 text-blue-600" />
-          </div>
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900 border-b pb-4 mb-4">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-600 font-serif text-3xl font-bold text-white">漢</div>
+          <p className="mt-4 text-sm font-semibold text-gray-500">HD Hanzi · Tiếng Trung phồn thể và TOCFL</p>
+          <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">
                {mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
            </h2>
+          <p className="mt-2 text-sm text-gray-500">Đăng nhập để lưu tiến độ học và điểm thi thử trên mọi thiết bị.</p>
         </div>
 
         {error && (
@@ -119,7 +119,7 @@ export function Login() {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:text-sm"
+                    className="block w-full rounded-xl border border-gray-300 py-3 pl-10 pr-3 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink sm:text-sm"
                     placeholder="Họ và tên"
                   />
                 </div>
@@ -135,7 +135,7 @@ export function Login() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full rounded-xl border border-gray-300 py-3 pl-10 pr-3 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink sm:text-sm"
                   placeholder="Địa chỉ Email"
                 />
               </div>
@@ -150,7 +150,7 @@ export function Login() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full rounded-xl border border-gray-300 py-3 pl-10 pr-3 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink sm:text-sm"
                   placeholder="Mật khẩu"
                 />
               </div>
@@ -161,7 +161,7 @@ export function Login() {
             type="submit"
             disabled={isSubmitting}
             className={cn(
-              "flex w-full justify-center rounded-lg border border-transparent bg-blue-600 py-3 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
+              "flex w-full justify-center rounded-xl border border-transparent bg-brand-600 py-3.5 px-4 text-[15px] font-bold text-white hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2",
               isSubmitting && "opacity-70 cursor-not-allowed"
             )}
           >
@@ -194,7 +194,7 @@ export function Login() {
         <div className="mt-6 flex flex-col items-center gap-4 border-t pt-6">
            <button 
              onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-             className="text-sm font-medium text-blue-600 hover:text-blue-500 focus:outline-none"
+             className="text-sm font-semibold text-brand-600 hover:text-brand-700 focus:outline-none"
            >
               {mode === 'login' ? 'Chưa có tài khoản? Đăng ký ngay' : 'Đã có tài khoản? Đăng nhập'}
            </button>

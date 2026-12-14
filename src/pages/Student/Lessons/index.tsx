@@ -1,218 +1,154 @@
-import React, { useState, useEffect } from 'react';
-import { PlayCircle, CheckCircle, Lock, BookOpen, Target, Compass, Award, ArrowRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
+import { Check, ArrowRight } from 'lucide-react';
 import { useStudyProgress } from '../../../contexts/StudyProgressContext';
-import { cn } from '../../../lib/utils';
 import { getLessons, fetchLessons } from '../../../services/lessonService';
 import { Lesson } from '../../../types/lesson';
-import { motion } from 'motion/react';
+import { tocflLevels, nextTocflLevel } from '../../../config/tocflLevels';
+import { cn } from '../../../lib/utils';
+
+// "CHẶNG 1: NHẬP MÔN TIẾNG TRUNG PHỒN THỂ" -> { short: "Chặng 1", name: "Nhập môn tiếng Trung phồn thể" }
+function splitStage(stage: string) {
+  const [head, ...rest] = stage.split(':');
+  const tail = rest.join(':').trim();
+  const nice = (s: string) => {
+    const lower = s.toLocaleLowerCase('vi');
+    return lower.charAt(0).toLocaleUpperCase('vi') + lower.slice(1)
+      .replace(/\btrung\b/g, 'Trung')
+      .replace(/\bđài loan\b/g, 'Đài Loan');
+  };
+  return { short: nice(head.trim()), name: tail ? nice(tail) : nice(head.trim()) };
+}
 
 export function Lessons() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const { completedLessonIds, currentStreak } = useStudyProgress();
-  const [lessons, setLessons] = useState<Lesson[]>([]);
-  
+  const { completedLessonIds, lastLessonId, totalWordsLearned } = useStudyProgress();
+  const [lessons, setLessons] = useState<Lesson[]>(() => getLessons());
+
   useEffect(() => {
-    // Initial sync load
-    setLessons(getLessons());
-    
-    // Async fetch for updates
-    const loadData = async () => {
-      const data = await fetchLessons();
-      setLessons(data);
-    };
-    loadData();
+    fetchLessons().then(setLessons).catch(() => {});
   }, []);
 
-  // Group lessons by stage
-  const stages = Array.from(new Set(lessons.map(l => l.stage)));
+  const sorted = useMemo(() => [...lessons].sort((a, b) => a.day - b.day), [lessons]);
+  const stages = useMemo(() => Array.from(new Set(sorted.map((l) => l.stage))), [sorted]);
 
-  // Pagination logic
-  const [currentPage, setCurrentPage] = useState(1);
-  const stagesPerPage = 3; // 15 lessons per page since 1 stage = 5 lessons generally
-  const totalPages = Math.ceil(stages.length / stagesPerPage);
-  
-  const currentStages = stages.slice((currentPage - 1) * stagesPerPage, currentPage * stagesPerPage);
+  const currentLesson = useMemo(() => {
+    const last = sorted.find((l) => l.id === lastLessonId);
+    if (last && !completedLessonIds.includes(last.id)) return last;
+    return sorted.find((l) => !completedLessonIds.includes(l.id)) || sorted[0];
+  }, [sorted, lastLessonId, completedLessonIds]);
 
-  const progressPercent = lessons.length > 0 ? Math.round((completedLessonIds.length / lessons.length) * 100) : 0;
+  const [activeStage, setActiveStage] = useState<string | null>(null);
+  const stage = activeStage || currentLesson?.stage || stages[0];
+  const stageLessons = sorted.filter((l) => l.stage === stage);
+  const stageDone = stageLessons.filter((l) => completedLessonIds.includes(l.id)).length;
+
+  const overallPct = sorted.length ? Math.round((completedLessonIds.length / sorted.length) * 100) : 0;
+  const level = nextTocflLevel(totalWordsLearned);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10 pb-12">
-      {/* Header Info */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-1 flex items-center gap-1.5">
-            <Compass className="w-4 h-4" /> Khám phá
+    <div className="space-y-6 pb-8">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Lộ trình học</h1>
+        <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-gray-500">
+          {sorted.length} ngày học tiếng Trung phồn thể, đi từ phát âm tới giao tiếp khi sống và học ở Đài Loan. Mỗi chặng giúp bạn tiến gần hơn tới cấp TOCFL tiếp theo.
+        </p>
+      </header>
+
+      {/* Đích đến TOCFL */}
+      <section className="rounded-3xl border border-gray-200 bg-white p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-gray-500">Đã xong {completedLessonIds.length}/{sorted.length} bài · {overallPct}%</p>
+            <p className="mt-0.5 text-base font-bold text-ink">Đích đến gần nhất: {level.name}</p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">Lộ trình học 90 Ngày</h1>
-          <p className="text-gray-500 mt-2 font-medium max-w-xl">Giáo trình tiếng Trung Phồn thể chuyên biệt - Hành trang tự tin cho người lao động, du học sinh trước khi sinh sống tại Đài Loan.</p>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 font-serif text-2xl font-bold text-brand-600">台</span>
         </div>
-        <div className="hidden md:flex items-center gap-3 bg-white p-2 rounded-2xl border border-gray-100 shadow-sm">
-           <div className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl font-bold flex flex-col items-center justify-center">
-             <span className="text-xl leading-none mb-1">{progressPercent}%</span>
-             <span className="text-[10px] uppercase tracking-wider opacity-80">Tiến độ</span>
-           </div>
-           <div className="px-4 py-2 bg-amber-50 text-amber-600 rounded-xl font-bold flex flex-col items-center justify-center">
-             <span className="text-xl leading-none mb-1">{currentStreak}</span>
-             <span className="text-[10px] uppercase tracking-wider opacity-80">Ngày chuỗi</span>
-           </div>
+        <div className="mt-4 flex gap-1.5">
+          {tocflLevels.slice(0, 5).map((l) => {
+            const reached = totalWordsLearned >= l.words;
+            const isNext = l.id === level.id;
+            return (
+              <div key={l.id} className="flex-1">
+                <div className={cn('h-2 rounded-full', reached ? 'bg-jade-600' : isNext ? 'bg-brand-200' : 'bg-gray-100')} />
+                <p className={cn('mt-1.5 text-center text-[11px] font-semibold', isNext ? 'text-brand-700' : 'text-gray-500')}>{l.short}</p>
+                <p className="text-center text-[10px] text-gray-400">{l.words} từ</p>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-         {/* Highlight Box */}
-          <div 
-            onClick={() => lessons.length > 0 && navigate(`/student/lessons/${lessons[0].id}`)}
-            className="md:col-span-2 bg-blue-600 text-white rounded-[2rem] p-6 sm:p-8 relative overflow-hidden shadow-lg shadow-blue-200 flex flex-col justify-between cursor-pointer group active:scale-[0.99] transition-all"
-          >
-             <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
-             <div className="absolute bottom-0 right-10 opacity-20">
-                <Target className="w-40 h-40" />
-             </div>
-             
-             <div className="relative z-10">
-                <span className="px-3 py-1 bg-white/20 text-white text-xs font-bold rounded-full border border-white/20 uppercase tracking-wider mb-6 inline-block">Học ngay</span>
-                <h2 className="text-2xl font-black mb-2 drop-shadow-sm">Bài 1: Giới thiệu bản thân</h2>
-                <p className="text-blue-100 font-medium max-w-sm mb-8 leading-relaxed">Bắt đầu bài học đầu tiên để làm quen với ngữ điệu và các câu chào hỏi cơ bản nhất.</p>
-             </div>
-             
-             <div className="relative z-10 self-start sm:self-auto bg-white text-blue-600 px-6 py-3 rounded-xl font-bold shadow-sm group-hover:bg-gray-50 transition-all flex items-center gap-2">
-               Bắt đầu học <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-             </div>
-          </div>
-
-         <div className="bg-white rounded-[2rem] p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col justify-center items-center text-center">
-            <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mb-4">
-               <Award className="w-8 h-8" />
-            </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Thành tựu</h3>
-            <p className="text-sm text-gray-500 mb-6 px-4">Hãy hoàn thành các bài học để mở khóa huy hiệu</p>
-            <div className="w-full bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm font-semibold text-gray-400">
-               Chưa có huy hiệu
-            </div>
-         </div>
-      </div>
-
-      <div className="space-y-12">
-        {currentStages.map((stageTitle, idx) => {
-          const stageIndex = stages.indexOf(stageTitle);
-          const stageLessons = lessons.filter(l => l.stage === stageTitle);
-          // For mock logic: let's pretend day 1 is completed, day 2 is current
+      {/* Chọn chặng */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide md:mx-0 md:flex-wrap md:px-0">
+        {stages.map((s, i) => {
+          // Đánh số chặng theo thứ tự trong lộ trình (dữ liệu cũ có chỗ ghi "Stage 4", "Stage 5"...)
+          const short = `Chặng ${i + 1}`;
+          const active = s === stage;
           return (
-            <div key={stageTitle} className="space-y-6">
-              <div className="flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-black shadow-inner shadow-white/50 border border-blue-200">
-                    {stageIndex + 1}
-                 </div>
-                 <h2 className="text-2xl font-black text-gray-900 tracking-tight">
-                   {stageTitle}
-                 </h2>
-              </div>
-              
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {stageLessons.map((lesson) => {
-                  const isCompleted = completedLessonIds.includes(lesson.id);
-                  const isCurrent = !isCompleted && (completedLessonIds.length === 0 ? lesson.day === 1 : true); // simple logic
-                  const isLocked = false; 
-                  
-                  return (
-                    <motion.div 
-                      whileHover={isLocked ? {} : { y: -4 }}
-                      key={lesson.id} 
-                      className={cn(
-                        "relative flex flex-col justify-between rounded-2xl border p-5 transition-all group overflow-hidden bg-white",
-                        isLocked 
-                          ? "bg-slate-50 border-slate-100" 
-                          : "border-gray-100 shadow-sm hover:shadow-lg hover:border-blue-100 cursor-pointer"
-                      )}
-                      onClick={() => !isLocked && navigate(`/student/lessons/${lesson.id}`)}
-                    >
-                      {/* Gradient background effect on hover */}
-                      {!isLocked && (
-                        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                      )}
-
-                      <div className="relative z-10">
-                        <div className="flex items-center justify-between mb-4">
-                          <span className={cn(
-                             "px-3 py-1 text-xs font-black uppercase tracking-wider rounded-lg border",
-                             isLocked 
-                               ? "bg-slate-100 text-slate-400 border-slate-200" 
-                               : "bg-blue-50 text-blue-600 border-blue-100/50 group-hover:bg-blue-100 transition-colors"
-                          )}>
-                            Ngày {lesson.day}
-                          </span>
-                          <span className="px-2 py-0.5 text-xs font-bold text-gray-400 bg-gray-50 rounded-md border border-gray-100">{lesson.level}</span>
-                        </div>
-                        <h3 className={cn("text-xl font-bold leading-tight mb-2", isLocked ? "text-gray-400" : "text-gray-900")}>
-                           {lesson.title}
-                        </h3>
-                        <p className={cn("text-sm line-clamp-2 pr-4", isLocked ? "text-gray-400" : "text-gray-500 font-medium")}>
-                           {lesson.topic}
-                        </p>
-                      </div>
-                      
-                      <div className="mt-6 flex items-center justify-between relative z-10 pt-4 border-t border-gray-50">
-                        <div className="flex items-center gap-2 text-sm font-bold">
-                          {isCompleted ? (
-                            <span className="text-emerald-500 flex items-center gap-1.5"><CheckCircle className="h-5 w-5" /> Đã xong</span>
-                          ) : isCurrent ? (
-                            <span className="text-blue-500 flex items-center gap-1.5"><PlayCircle className="h-5 w-5" /> Đang học</span>
-                          ) : isLocked ? (
-                            <span className="text-slate-400 flex items-center gap-1.5"><Lock className="h-5 w-5" /> Đã khóa</span>
-                          ) : (
-                            <span className="text-gray-400 group-hover:text-blue-500 flex items-center gap-1.5 transition-colors"><BookOpen className="h-5 w-5" /> Chưa học</span>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
+            <button
+              key={s}
+              onClick={() => setActiveStage(s)}
+              className={cn(
+                'shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors',
+                active ? 'border-ink bg-ink text-white' : 'border-gray-200 bg-white text-ink hover:border-gray-300'
+              )}
+            >
+              {short}
+            </button>
           );
         })}
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2 mt-8 pt-6">
-          <button 
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-gray-50 transition"
-          >
-            Trang trước
-          </button>
-          
-          <div className="flex items-center gap-2">
-            {Array.from({ length: totalPages }).map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setCurrentPage(i + 1)}
-                className={cn(
-                  "w-10 h-10 rounded-lg text-sm font-bold transition",
-                  currentPage === i + 1 
-                    ? "bg-blue-600 text-white" 
-                    : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
-                )}
-              >
-                 {i + 1}
-              </button>
-            ))}
+      {stage && (
+        <section>
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <h2 className="min-w-0 text-xl font-bold text-ink">{splitStage(stage).name}</h2>
+            <span className="shrink-0 text-sm font-semibold text-gray-500">{stageDone}/{stageLessons.length} bài</span>
           </div>
 
-          <button 
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-            className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-gray-50 transition"
-          >
-            Trang tiếp
-          </button>
-        </div>
+          <ol className="relative">
+            <span className="absolute left-6 top-6 bottom-6 w-[3px] -translate-x-1/2 rounded-full bg-gray-200" aria-hidden />
+            {stageLessons.map((lesson) => {
+              const done = completedLessonIds.includes(lesson.id);
+              const current = !done && lesson.id === currentLesson?.id;
+              return (
+                <li key={lesson.id} className="relative">
+                  <button
+                    onClick={() => navigate(`/student/lessons/${lesson.id}`)}
+                    className={cn(
+                      'flex w-full items-center gap-4 rounded-2xl py-2.5 pr-3 text-left transition-colors hover:bg-white',
+                      current && 'bg-white shadow-sm ring-1 ring-brand-200'
+                    )}
+                  >
+                    <span className={cn(
+                      'relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] text-base font-extrabold',
+                      done && 'border-jade-600 bg-jade-600 text-white',
+                      current && 'border-brand-600 bg-white text-brand-600',
+                      !done && !current && 'border-gray-200 bg-gray-100 text-gray-500'
+                    )}>
+                      {done ? <Check className="h-5 w-5 stroke-[3px]" /> : lesson.day}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn('block truncate text-[15px] font-bold', done || current ? 'text-ink' : 'text-gray-600')}>
+                        {lesson.title}
+                      </span>
+                      <span className="block truncate text-sm text-gray-500">
+                        {done ? 'Đã xong' : current ? 'Đang học' : lesson.topic}
+                      </span>
+                    </span>
+                    {current && (
+                      <span className="flex shrink-0 items-center gap-1 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white">
+                        Học <ArrowRight className="h-4 w-4" />
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       )}
     </div>
   );
 }
-

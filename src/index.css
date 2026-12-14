@@ -1,5 +1,98 @@
 @import "tailwindcss";
 
+/*
+ * Bộ màu và phông chữ mới của HD Hanzi.
+ * - Nền kem ấm, chữ màu mực, điểm nhấn đỏ son (brand) và xanh ngọc (jade).
+ * - "blue" và "indigo" cũ được đổi sang màu mực để toàn bộ trang cũ tự đổi theo.
+ * - "gray" và "slate" được đổi sang tông ấm hợp với nền kem.
+ * - Chữ Hán dùng Noto Sans TC; chữ Hán cỡ lớn dùng font-serif (Noto Serif TC).
+ */
+@theme {
+  --font-sans: "Be Vietnam Pro", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Noto Serif TC", "Noto Sans TC", ui-serif, serif;
+
+  --color-brand-50: #fdf3f0;
+  --color-brand-100: #fae2da;
+  --color-brand-200: #f3bfb0;
+  --color-brand-300: #e8917a;
+  --color-brand-400: #db6449;
+  --color-brand-500: #cf4a2e;
+  --color-brand-600: #c2361f;
+  --color-brand-700: #9e2a17;
+  --color-brand-800: #7c2314;
+  --color-brand-900: #5e1c11;
+
+  --color-jade-50: #effaf8;
+  --color-jade-100: #d6f1ec;
+  --color-jade-200: #aee2d9;
+  --color-jade-500: #14918a;
+  --color-jade-600: #0f766e;
+  --color-jade-700: #0b5c56;
+
+  --color-cream: #fbf8f3;
+  --color-ink: #1c2333;
+
+  --color-blue-50: #f1f3f8;
+  --color-blue-100: #e3e7f0;
+  --color-blue-200: #c9d0df;
+  --color-blue-300: #a3aec6;
+  --color-blue-400: #7684a3;
+  --color-blue-500: #4a5878;
+  --color-blue-600: #2e3a5c;
+  --color-blue-700: #222c48;
+  --color-blue-800: #1a2238;
+  --color-blue-900: #141a2b;
+  --color-blue-950: #0d111c;
+
+  --color-indigo-50: #f1f3f8;
+  --color-indigo-100: #e3e7f0;
+  --color-indigo-200: #c9d0df;
+  --color-indigo-300: #a3aec6;
+  --color-indigo-400: #7684a3;
+  --color-indigo-500: #4a5878;
+  --color-indigo-600: #2e3a5c;
+  --color-indigo-700: #222c48;
+  --color-indigo-800: #1a2238;
+  --color-indigo-900: #141a2b;
+  --color-indigo-950: #0d111c;
+
+  --color-gray-50: #fbf8f3;
+  --color-gray-100: #f3eee6;
+  --color-gray-200: #ece6dc;
+  --color-gray-300: #d9d1c4;
+  --color-gray-400: #a39c91;
+  --color-gray-500: #736e67;
+  --color-gray-600: #57534d;
+  --color-gray-700: #3f3c38;
+  --color-gray-800: #2a2826;
+  --color-gray-900: #1c2333;
+  --color-gray-950: #11151f;
+
+  --color-slate-50: #fbf8f3;
+  --color-slate-100: #f3eee6;
+  --color-slate-200: #ece6dc;
+  --color-slate-300: #d9d1c4;
+  --color-slate-400: #a39c91;
+  --color-slate-500: #736e67;
+  --color-slate-600: #57534d;
+  --color-slate-700: #3f3c38;
+  --color-slate-800: #2a2826;
+  --color-slate-900: #1c2333;
+  --color-slate-950: #11151f;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
 @layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none; /* IE and Edge */
