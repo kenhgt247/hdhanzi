@@ -4,6 +4,7 @@ import { cn } from '../../../lib/utils';
 import { GoogleGenAI } from '@google/genai';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../../lib/ai';
 
 interface Message {
   id: string;
@@ -47,7 +48,7 @@ export function StudentAI() {
 
     try {
       // @ts-ignore
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
 
       // Create a chat session with history
       const formattedHistory = messages.filter(m => m.id !== '1').map(m => ({
@@ -86,6 +87,8 @@ export function StudentAI() {
       } else if (error?.status === 403 || error?.message?.includes('Permission denied: Consumer') || error?.message?.includes('suspended')) {
         errorText = 'Tài khoản API Key của bạn bị đình chỉ hoặc đã hết hạn mức sử dụng (Quota). Hãy kiểm tra lại API Key trên Google AI Studio hoặc cập nhật biến môi trường trên Vercel nhé.';
       }
+
+      errorText = aiErrorMessage(error, errorText);
 
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),

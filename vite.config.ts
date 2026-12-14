@@ -46,7 +46,7 @@ export default defineConfig(({mode}) => {
       })
     ],
     define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY),
+      // Không đưa khóa AI vào mã chạy trên trình duyệt (ai mở web cũng đọc được).
       '__FIREBASE_CONFIG__': firebaseConfigStr
     },
     resolve: {

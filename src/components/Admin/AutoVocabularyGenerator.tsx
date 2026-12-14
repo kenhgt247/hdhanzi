@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Loader2, Play } from 'lucide-react';
 import { GoogleGenAI, Type } from '@google/genai';
 import { adminService } from '../../services/adminService';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../lib/ai';
 
 export function AutoVocabularyGenerator({ onSuccess }: { onSuccess?: () => void }) {
   const [loading, setLoading] = useState(false);
@@ -13,7 +14,7 @@ export function AutoVocabularyGenerator({ onSuccess }: { onSuccess?: () => void 
     setStatus(`Đang xử lý tạo từ vựng Level ${level}...`);
     
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       
       const prompt = `You are a professional Traditional Chinese language teacher for Vietnamese students.
 Generate 20 high-frequency modern Chinese vocabulary words for TOCFL Level ${level}.

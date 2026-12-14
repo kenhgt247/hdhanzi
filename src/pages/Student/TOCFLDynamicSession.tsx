@@ -20,6 +20,7 @@ import { calculateTocflScore, analyzeWeakSkills, analyzeWeakTopics } from "../..
 import { useAuth } from "../../contexts/AuthContext";
 import { cn } from "../../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
+import { speakChinese } from '../../lib/speech';
 
 export function TOCFLDynamicSession() {
   const location = useLocation();
@@ -135,33 +136,7 @@ export function TOCFLDynamicSession() {
   const qId = currentQ?.id || String(currentIndex);
 
   const handlePlayTTS = (text: string) => {
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const cleanText = text.replace(/M:|F:/g, '');
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        
-        // Try to find a Chinese voice, fallback to default if not found
-        const voices = window.speechSynthesis.getVoices();
-        const zhVoice = voices.find(v => v.lang.includes('zh') || v.lang.includes('cmn'));
-        if (zhVoice) {
-            utterance.voice = zhVoice;
-        } else {
-            utterance.lang = 'zh-TW'; // Fallback hint
-        }
-        
-        utterance.onerror = (e) => {
-           console.error("TTS Error: ", e);
-           alert("Lỗi phát âm thanh. Có thể trình duyệt của bạn không hỗ trợ giọng đọc tiếng Trung hoặc bị chặn trong chế độ xem trước (iFrame). Vui lòng Mở tab mới.");
-        };
-        
-        window.speechSynthesis.speak(utterance);
-      } catch(e) {
-        alert("Lỗi khi gọi SpeechSynthesis. Hãy thử mở ứng dụng ở tab mới.");
-      }
-    } else {
-      alert("Trình duyệt của bạn không hỗ trợ đọc tự động (Web Speech API).");
-    }
+    speakChinese(text);
   };
 
   const getSkillLabel = (skill: string) => {

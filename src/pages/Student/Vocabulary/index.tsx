@@ -11,6 +11,8 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { weakWordsService } from '../../../services/weakWordsService';
 import { ConversationListeningMode } from './ConversationListeningMode';
 import { GoogleGenAI, Type } from '@google/genai';
+import { speakChinese } from '../../../lib/speech';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE, isAiOff } from '../../../lib/ai';
 
 type PracticeMode = 'flashcard' | 'quiz' | 'listening' | 'listening_writing' | 'speaking' | 'drawing' | 'dictation' | 'conversation';
 
@@ -75,13 +77,7 @@ export function Vocabulary() {
   };
 
   const playAudio = (text: string) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'zh-TW';
-      utterance.rate = 0.8;
-      window.speechSynthesis.speak(utterance);
-    }
+    speakChinese(text, { rate: 0.8 });
   };
 
   const activeVocab = useMemo(() => paginatedVocabs[currentIndex], [paginatedVocabs, currentIndex]);
@@ -150,7 +146,7 @@ export function Vocabulary() {
                 onClick={() => setPracticeMode('conversation')} 
                 className={cn("whitespace-nowrap flex-shrink-0 px-3 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5", practiceMode === 'conversation' ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700")}
               >
-                <Headphones className="w-4 h-4"/> Hội thoại
+                <Headphones className="w-4 h-4"/> Nghe câu
               </button>
               <button 
                 onClick={() => setPracticeMode('drawing')} 
@@ -223,7 +219,7 @@ export function Vocabulary() {
                 {practiceMode === 'quiz' && <QuizMode key="quiz" vocab={currentVocab} onNext={handleNext} allVocabs={filteredVocabs} onMistake={() => handleMistake(currentVocab, 'meaning')} />}
                 {practiceMode === 'listening' && <ListeningMode key="listening" vocab={currentVocab} onNext={handleNext} allVocabs={filteredVocabs} playAudio={playAudio} onMistake={() => handleMistake(currentVocab, 'listening')} />}
                 {practiceMode === 'listening_writing' && <WritingMode key="writing" vocab={currentVocab} onNext={handleNext} playAudio={playAudio} onMistake={() => handleMistake(currentVocab, 'hanzi')} />}
-                {practiceMode === 'conversation' && <ConversationListeningMode key="conversation" vocab={currentVocab} onNext={handleNext} playAudio={playAudio} />}
+                {practiceMode === 'conversation' && <ConversationListeningMode key="conversation" vocab={currentVocab} allVocabs={filteredVocabs} onNext={handleNext} playAudio={playAudio} />}
                 {practiceMode === 'speaking' && <SpeakingMode key="speaking" vocab={currentVocab} onNext={handleNext} playAudio={playAudio} onMistake={() => handleMistake(currentVocab, 'speaking')} />}
                 {practiceMode === 'drawing' && <DrawingMode key="drawing" vocab={currentVocab} onNext={handleNext} />}
               </>
@@ -709,6 +705,7 @@ function SpeakingMode({ vocab, onNext, onMistake, playAudio }: { vocab: Vocab, o
   const { user } = useAuth();
   const [isRecording, setIsRecording] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
+  const [aiOffNote, setAiOffNote] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   
@@ -785,7 +782,7 @@ function SpeakingMode({ vocab, onNext, onMistake, playAudio }: { vocab: Vocab, o
     setIsEvaluating(true);
     try {
       const base64Audio = await blobToBase64(audioBlob);
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       
       const prompt = `You are an expert Taiwanese Mandarin language teacher.
 Evaluate the user's pronunciation for the following Chinese sentence or word:
@@ -848,7 +845,11 @@ Respond in JSON format with the following exact structure:
 
     } catch (error) {
       console.error("Lỗi khi đánh giá phát âm:", error);
-      alert("Đã xảy ra lỗi khi chấm điểm. Vui lòng thử lại.");
+      if (isAiOff(error)) {
+        setAiOffNote(true);
+      } else {
+        alert("Đã xảy ra lỗi khi chấm điểm. Vui lòng thử lại.");
+      }
     } finally {
       setIsEvaluating(false);
     }
@@ -902,13 +903,18 @@ Respond in JSON format with the following exact structure:
             </button>
           )}
           <p className="mt-4 text-sm font-medium text-gray-500">
-            {isRecording ? "Đang ghi âm... Nhấn để dừng" : (isEvaluating ? "Đang AI đang chấm điểm..." : "Nhấn để bắt đầu đọc")}
+            {isRecording ? "Đang ghi âm... Nhấn để dừng" : (isEvaluating ? "AI đang chấm điểm..." : "Nhấn để bắt đầu đọc")}
           </p>
         </div>
 
         {audioUrl && (
           <div className="w-full max-w-sm mt-4 bg-gray-50 p-3 rounded-xl border flex items-center gap-3">
              <audio controls src={audioUrl} className="w-full h-10 outline-none" />
+          </div>
+        )}
+        {aiOffNote && audioUrl && !isRecording && (
+          <div className="w-full max-w-sm mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            Chấm điểm bằng AI đang tạm tắt. Bạn bấm nghe lại bản ghi của mình ở trên, rồi bấm nút loa để so với giọng mẫu nhé.
           </div>
         )}
       </div>

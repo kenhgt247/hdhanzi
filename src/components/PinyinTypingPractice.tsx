@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle, Volume2, XCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { SentencePattern } from '../types/lesson';
+import { speakChinese } from '../lib/speech';
 
 interface PinyinTypingPracticeProps {
   sentences: SentencePattern[];
@@ -61,9 +62,7 @@ export function PinyinTypingPractice({ sentences }: PinyinTypingPracticeProps) {
   };
 
   const playAudio = () => {
-    const utterance = new SpeechSynthesisUtterance(currentSentence.traditional);
-    utterance.lang = 'zh-TW';
-    window.speechSynthesis.speak(utterance);
+    speakChinese(currentSentence.traditional);
   };
 
   return (

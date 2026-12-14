@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PenTool, Sparkles, Loader2, Save, Languages, ArrowRight } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
 import { cn } from '../../../lib/utils';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../../lib/ai';
 
 export function StudyPlan() {
   const [formData, setFormData] = useState({
@@ -37,7 +38,7 @@ export function StudyPlan() {
       : 'Hệ Ngôn ngữ tự túc';
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       const prompt = `Viết một bài Kế hoạch học tập (Study Plan) xin đi du học Đài Loan hoàn chỉnh bằng Tiếng Việt dựa trên các thông tin gạch đầu dòng sau:
 - Tên trường dự định học: ${formData.schoolName}
 - Tên ngành dự định học: ${formData.majorName}
@@ -69,7 +70,7 @@ Yêu cầu:
 
     } catch (error) {
       console.error("Lỗi khi tạo kế hoạch tiếng Việt:", error);
-      alert("Đã xảy ra lỗi khi tạo kế hoạch học tập. Vui lòng thử lại.");
+      alert(aiErrorMessage(error, "Đã xảy ra lỗi khi tạo kế hoạch học tập. Vui lòng thử lại."));
     } finally {
       setIsGeneratingVi(false);
     }
@@ -83,7 +84,7 @@ Yêu cầu:
 
     setIsTranslatingZh(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       const prompt = `Dịch toàn bộ bài Kế hoạch học tập đi du học Đài Loan sau đây sang Tiếng Trung Phồn Thể (Đài Loan). 
 Yêu cầu:
 - Tên trường và ngành nếu không chắc chắn tên tiếng Trung chuẩn có thể giữ nguyên hoặc dịch theo nghĩa. 
@@ -109,7 +110,7 @@ ${viResult}
 
     } catch (error) {
       console.error("Lỗi khi dịch tiếng Trung:", error);
-      alert("Đã xảy ra lỗi khi dịch sang Tiếng Trung. Vui lòng thử lại.");
+      alert(aiErrorMessage(error, "Đã xảy ra lỗi khi dịch sang Tiếng Trung. Vui lòng thử lại."));
     } finally {
       setIsTranslatingZh(false);
     }

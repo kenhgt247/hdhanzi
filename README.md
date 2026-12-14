@@ -15,6 +15,6 @@ View your app in AI Studio: https://ai.studio/apps/64f08644-139c-4c05-94d3-6bec1
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Các tính năng AI đang tạm tắt. Không đặt khóa AI vào biến `VITE_...` hay vào mã chạy trên trình duyệt; khi làm AI, gọi qua máy chủ (Cloudflare Worker).
 3. Run the app:
    `npm run dev`

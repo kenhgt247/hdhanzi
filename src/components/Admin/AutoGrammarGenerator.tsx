@@ -4,6 +4,7 @@ import { GoogleGenAI } from '@google/genai';
 import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { allLessons } from '../../data/seedLessons';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../lib/ai';
 
 export function AutoGrammarGenerator({ onSuccess }: { onSuccess?: () => void }) {
   const [loading, setLoading] = useState(false);
@@ -20,7 +21,7 @@ export function AutoGrammarGenerator({ onSuccess }: { onSuccess?: () => void }) 
         throw new Error("Firebase database chưa được cấu hình! Chức năng này yêu cầu cơ sở dữ liệu Firebase.");
       }
       
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       
       const lessonsRef = collection(db, 'lessons');
       const snapshot = await getDocs(lessonsRef);

@@ -2,18 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Layers, X, Check, Volume2, ChevronRight } from 'lucide-react';
 import { flashcardDecks, FlashcardDeck, FLASHCARD_LEVELS, FlashcardLevel } from '../../../data/flashcards';
 import { cn } from '../../../lib/utils';
+import { speakChinese } from '../../../lib/speech';
 
 // Đọc chữ Hán bằng giọng tiếng Trung (ưu tiên giọng Đài Loan nếu máy có)
 function speak(text: string) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-TW';
-  u.rate = 0.85;
-  const voice = window.speechSynthesis.getVoices().find((v) => v.lang === 'zh-TW') ||
-    window.speechSynthesis.getVoices().find((v) => v.lang.startsWith('zh'));
-  if (voice) u.voice = voice;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(u);
+  speakChinese(text);
 }
 
 export function Flashcards() {
