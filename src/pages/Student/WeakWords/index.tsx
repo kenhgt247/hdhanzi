@@ -22,6 +22,7 @@ import { useDailyPlan } from '../../../contexts/DailyPlanContext';
 import { weakWordsService, MistakeType } from '../../../services/weakWordsService';
 import { WeakWord } from '../../../types/study';
 import { cn } from '../../../lib/utils';
+import { speakChinese } from '../../../lib/speech';
 
 export function WeakWords() {
   const { user } = useAuth();
@@ -102,9 +103,7 @@ export function WeakWords() {
   };
 
   const speak = (text: string) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'zh-CN';
-    window.speechSynthesis.speak(utterance);
+    speakChinese(text);
   };
 
   if (loading) {

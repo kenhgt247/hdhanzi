@@ -4,6 +4,8 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { cn } from '../lib/utils';
 import { weakWordsService } from '../services/weakWordsService';
 import { useAuth } from '../contexts/AuthContext';
+import { speakChinese } from '../lib/speech';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE, isAiOff } from '../lib/ai';
 
 interface Sentence {
   traditional: string;
@@ -28,6 +30,7 @@ export function SpeakingPractice({ sentences, level }: SpeakingPracticeProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
+  const [aiOffNote, setAiOffNote] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [results, setResults] = useState<Record<number, EvaluationResult>>({});
   
@@ -90,7 +93,7 @@ export function SpeakingPractice({ sentences, level }: SpeakingPracticeProps) {
     setIsEvaluating(true);
     try {
       const base64Audio = await blobToBase64(audioBlob);
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       
       const prompt = `You are an expert Taiwanese Mandarin language teacher.
 Evaluate the user's pronunciation for the following Chinese sentence:
@@ -149,16 +152,18 @@ Respond in JSON format with the following exact structure:
 
     } catch (error) {
       console.error("Lỗi khi đánh giá phát âm:", error);
-      alert("Đã xảy ra lỗi khi chấm điểm. Vui lòng thử lại.");
+      if (isAiOff(error)) {
+        setAiOffNote(true);
+      } else {
+        alert("Đã xảy ra lỗi khi chấm điểm. Vui lòng thử lại.");
+      }
     } finally {
       setIsEvaluating(false);
     }
   };
 
   const playTTS = (text: string) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'zh-TW';
-    window.speechSynthesis.speak(utterance);
+    speakChinese(text);
   };
 
   const nextSentence = () => {
@@ -237,13 +242,18 @@ Respond in JSON format with the following exact structure:
             </button>
           )}
           <p className="mt-4 text-sm font-medium text-gray-500">
-            {isRecording ? "Đang ghi âm... Nhấn để dừng" : (isEvaluating ? "Đang AI đang chấm điểm..." : "Nhấn để bắt đầu đọc")}
+            {isRecording ? "Đang ghi âm... Nhấn để dừng" : (isEvaluating ? "AI đang chấm điểm..." : "Nhấn để bắt đầu đọc")}
           </p>
         </div>
 
         {audioUrl && (
           <div className="w-full max-w-sm mt-4 bg-gray-50 p-3 rounded-xl border flex items-center gap-3">
              <audio controls src={audioUrl} className="w-full h-10 outline-none" />
+          </div>
+        )}
+        {aiOffNote && audioUrl && !isRecording && (
+          <div className="w-full max-w-sm mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            Chấm điểm bằng AI đang tạm tắt. Bạn bấm nghe lại bản ghi của mình ở trên, rồi bấm nút loa để so với giọng mẫu nhé.
           </div>
         )}
 

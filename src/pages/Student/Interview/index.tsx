@@ -3,6 +3,8 @@ import { Mic, PlayCircle, Save, Square, Sparkles, ArrowRight, ArrowLeft, Loader2
 import { GoogleGenAI, Type } from '@google/genai';
 import { cn } from '../../../lib/utils';
 import { interviewQuestions_System1_4, interviewQuestions_Language } from '../../../data/interviewQuestions';
+import { speakChinese } from '../../../lib/speech';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../../lib/ai';
 
 export function InterviewPrep() {
   const [selectedSystem, setSelectedSystem] = useState<'1+4' | 'language'>('1+4');
@@ -85,7 +87,7 @@ export function InterviewPrep() {
     }
     setIsTranslating(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       const prompt = `Dịch đoạn văn bản sau sang tiếng Trung Phồn Thể (Đài Loan), văn phong phù hợp để trả lời phỏng vấn xin visa / trường học Đài Loan.\n\nĐoạn văn: "${viDraftInput}"\n\nChỉ trả về kết quả dịch tiếng Trung, không kèm giải thích.`;
       
       const response = await ai.models.generateContent({
@@ -101,7 +103,7 @@ export function InterviewPrep() {
       }
     } catch (e) {
       console.error(e);
-      alert("Lỗi khi kết nối AI dịch thuật. Vui lòng thử lại sau.");
+      alert(aiErrorMessage(e, "Lỗi khi kết nối AI dịch thuật. Vui lòng thử lại sau."));
     } finally {
       setIsTranslating(false);
     }
@@ -115,7 +117,7 @@ export function InterviewPrep() {
     setIsEvaluating(true);
     setEvaluationResult(null);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       const prompt = `Bạn là một chuyên gia đánh giá kỹ năng phỏng vấn du học Đài Loan (hệ 1+4 Vừa học vừa làm). 
 Đánh giá câu trả lời của học sinh cho câu hỏi:
 - Câu hỏi (Tiếng Việt): "${activeQuestion.vietnamese}"
@@ -148,7 +150,7 @@ Luôn phải trả về định dạng chuẩn xác.`;
       }
     } catch (e) {
       console.error(e);
-      alert("Lỗi khi kết nối AI đánh giá. Vui lòng thử lại sau.");
+      alert(aiErrorMessage(e, "Lỗi khi kết nối AI đánh giá. Vui lòng thử lại sau."));
     } finally {
       setIsEvaluating(false);
     }
@@ -208,9 +210,7 @@ Luôn phải trả về định dạng chuẩn xác.`;
   };
 
   const playAudio = (text: string) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'zh-TW';
-    window.speechSynthesis.speak(utterance);
+    speakChinese(text);
   };
 
   const handlePlaySavedRecording = () => {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import HanziWriter from 'hanzi-writer';
 import { Volume2, RefreshCw } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { speakChinese } from '../lib/speech';
 
 interface HanziWriterPracticeProps {
   character: string;
@@ -74,9 +75,7 @@ export function HanziWriterPractice({ character, pinyin, vietnamese, size = 150,
   };
 
   const playAudio = () => {
-    const utterance = new SpeechSynthesisUtterance(character);
-    utterance.lang = 'zh-TW';
-    window.speechSynthesis.speak(utterance);
+    speakChinese(character);
   };
 
   return (

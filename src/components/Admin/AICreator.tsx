@@ -3,6 +3,7 @@ import { Sparkles, Loader2, Send, Save, Check, RefreshCcw, FileText, Upload, X }
 import { GoogleGenAI, Type } from "@google/genai";
 import { cn } from '../../lib/utils';
 import { ImportType } from './DataImporter';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../lib/ai';
 
 interface AICreatorProps {
   type?: ImportType;
@@ -196,7 +197,7 @@ Each object represents a lesson with title, topic, duration, stage, sentencePatt
     setSaved(false);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       let parts: any[] = [];
       let prompt = "";
 

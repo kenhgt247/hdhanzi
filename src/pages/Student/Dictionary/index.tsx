@@ -5,6 +5,7 @@ import { vocabularyService } from '../../../services/vocabularyService';
 import { Vocab } from '../../../data/vocabulary';
 import { cn } from '../../../lib/utils';
 import { HanziWriterPractice } from '../../../components/HanziWriterPractice';
+import { speakChinese } from '../../../lib/speech';
 
 export function Dictionary() {
   const [query, setQuery] = useState('');
@@ -31,13 +32,7 @@ export function Dictionary() {
 
   const playAudio = (text: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'zh-TW';
-      utterance.rate = 0.8;
-      window.speechSynthesis.speak(utterance);
-    }
+    speakChinese(text, { rate: 0.8 });
   };
 
   return (

@@ -10,6 +10,7 @@ import { HanziWriterPractice } from '../../../components/HanziWriterPractice';
 import { PinyinTypingPractice } from '../../../components/PinyinTypingPractice';
 import { SpeakingPractice } from '../../../components/SpeakingPractice';
 import { Lesson, VocabularyItem, QuizQuestion } from '../../../types/lesson';
+import { speakChinese } from '../../../lib/speech';
 
 export function LessonDetail() {
   const { id } = useParams();
@@ -92,9 +93,7 @@ export function LessonDetail() {
   }, [id, setLastLessonId]);
 
   const playAudio = (text: string) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'zh-TW';
-    window.speechSynthesis.speak(utterance);
+    speakChinese(text);
   };
 
   const handleAnswerChange = (questionId: string, value: string) => {

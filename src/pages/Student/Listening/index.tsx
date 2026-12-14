@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Headphones, Mic, Square, PlayCircle, Eye, EyeOff, CheckCircle, ChevronLeft, Volume2 } from 'lucide-react';
 import { mockListeningLessons, ListeningLesson, ListeningQuestion } from '../../../data/listening';
 import { cn } from '../../../lib/utils';
+import { speakChinese } from '../../../lib/speech';
 
 export function ListeningPractice() {
   const [selectedLesson, setSelectedLesson] = useState<ListeningLesson | null>(null);
@@ -94,15 +95,7 @@ function ListeningSession({ lesson, onBack }: { lesson: ListeningLesson, onBack:
   }, []);
 
   const handlePlayTTS = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(lesson.transcript.replace(/A:|B:/g, ''));
-      utterance.lang = 'zh-TW';
-      const voices = window.speechSynthesis.getVoices();
-      const zhVoice = voices.find(v => v.lang.includes('zh') || v.lang.includes('cmn'));
-      if (zhVoice) utterance.voice = zhVoice;
-      window.speechSynthesis.speak(utterance);
-    }
+    speakChinese(lesson.transcript);
   };
 
   const toggleRecording = () => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Loader2, Play } from 'lucide-react';
 import { GoogleGenAI, Type } from '@google/genai';
 import { adminService } from '../../services/adminService';
+import { getGemini, aiErrorMessage, AI_OFF_MESSAGE } from '../../lib/ai';
 
 export function AutoMockTestGenerator({ onSuccess }: { onSuccess?: () => void }) {
   const [loading, setLoading] = useState(false);
@@ -13,7 +14,7 @@ export function AutoMockTestGenerator({ onSuccess }: { onSuccess?: () => void })
     setStatus(`Đang thiết kế đề thi thử Level ${level}... Quá trình này có thể mất 15-30 giây.`);
     
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = getGemini();
       
       const prompt = `You are an expert examiner for the TOCFL (Test of Chinese as a Foreign Language).
 Create a complete mock test for Level ${level}.
