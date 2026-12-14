@@ -1,6 +1,7 @@
 import { Lesson, QuizQuestion } from '../types/lesson';
 import { seededShuffle } from '../utils/tocflShuffle';
 import { allLessons } from '../data/seedLessons';
+import { lessonExtras } from '../data/lessonExtras';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
@@ -72,8 +73,29 @@ function normalizeStage(lesson: Lesson): Lesson {
   return { ...lesson, stage: `CHẶNG ${Number(m[1]) + 3}: ${m[2].toLocaleUpperCase('vi')}` };
 }
 
+// Ghép thêm từ mới (kèm câu ví dụ) và phần ngữ pháp từ lessonExtras.
+// Làm ở đây để vẫn có hiệu lực khi dữ liệu bài học lấy từ Firestore.
+function withExtras(lesson: Lesson): Lesson {
+  const extra = lessonExtras[lesson.day];
+  if (!extra) return lesson;
+  const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
+  const have = new Set(vocab.map((v) => (v?.traditional || '').trim()));
+  const addVocab = extra.vocabulary.filter((v) => !have.has(v.traditional.trim()));
+  const grammar = Array.isArray(lesson.grammar) ? lesson.grammar : [];
+  const haveTitles = new Set(grammar.map((g) => (g?.title || '').trim()));
+  const addGrammar = grammar.length === 0
+    ? (extra.grammar || []).filter((g) => !haveTitles.has(g.title.trim()))
+    : [];
+  if (addVocab.length === 0 && addGrammar.length === 0) return lesson;
+  return {
+    ...lesson,
+    vocabulary: [...vocab, ...addVocab],
+    grammar: addGrammar.length ? [...grammar, ...addGrammar] : lesson.grammar,
+  };
+}
+
 const sortAndEnrich = (lessons: Lesson[]): Lesson[] =>
-  [...lessons].sort((a, b) => a.day - b.day).map((l) => withPracticeQuiz(normalizeStage(l)));
+  [...lessons].sort((a, b) => a.day - b.day).map((l) => withPracticeQuiz(withExtras(normalizeStage(l))));
 
 const localLessons = sortAndEnrich(allLessons);
 
