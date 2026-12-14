@@ -47,6 +47,7 @@ export interface TocflExamSession {
   level: TocflQuestionLevel;
   examMode: TocflExamMode;
   questionIds: string[];
+  shuffleSeed?: string; // để trang kết quả dựng lại đúng thứ tự đáp án
   startedAt: any;
   submittedAt?: any;
   durationMinutes: number;

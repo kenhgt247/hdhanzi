@@ -51,11 +51,13 @@ export function TOCFL() {
       }
       setLoading(true);
       try {
+          const shuffleSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
           const questions = await generateTocflExam({
               band: selectedBand,
               level: selectedLevel,
               examMode: selectedMode,
-              userId: user.id
+              userId: user.id,
+              seed: shuffleSeed
           });
 
           if (questions.length === 0) {
@@ -74,6 +76,7 @@ export function TOCFL() {
               level: selectedLevel,
               examMode: selectedMode,
               questionIds: questions.map(q => q.id as string),
+              shuffleSeed,
               durationMinutes: TOCFL_EXAM_CONFIGS[selectedMode].durationMinutes,
               status: 'in_progress'
           });

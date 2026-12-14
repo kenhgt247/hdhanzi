@@ -1,7 +1,18 @@
 import { tocflQuestionService } from './tocflQuestionService';
 import { TOCFL_EXAM_CONFIGS } from '../config/tocflExamConfigs';
 import { TocflExamMode, TocflQuestion, TocflQuestionBand, TocflQuestionLevel, TocflSkill } from '../types/tocfl-dynamic';
-import { shuffleArray } from '../utils/tocflShuffle';
+import { shuffleArray, shuffleQuestionOptions } from '../utils/tocflShuffle';
+
+// Hai câu được coi là trùng khi cùng câu hỏi, cùng đoạn đọc và cùng đoạn nghe.
+export function questionContentKey(q: Pick<TocflQuestion, 'questionText' | 'passage' | 'audioScript'>): string {
+  return [q.questionText, q.passage || '', q.audioScript || ''].join('|');
+}
+
+// Câu hỏi soạn sẵn trong code (ngân hàng HD Hanzi), tải khi cần để không làm nặng trang.
+export async function loadLocalTocflQuestions(): Promise<TocflQuestion[]> {
+  const mod = await import('../data/tocflBankHd');
+  return mod.hdTocflQuestions;
+}
 
 export async function generateTocflExam(params: {
   band: TocflQuestionBand;
@@ -9,115 +20,64 @@ export async function generateTocflExam(params: {
   examMode: TocflExamMode;
   userId: string; // Used if we want to exclude recently used questions later
   excludeIds?: string[];
+  seed?: string; // Có seed thì thứ tự đáp án dựng lại được ở trang kết quả
 }): Promise<TocflQuestion[]> {
-  
-  const { band, level, examMode } = params;
+  const { band, level, examMode, seed } = params;
   const config = TOCFL_EXAM_CONFIGS[examMode];
-  
-  // 1. Fetch active questions from bank for this band and level
-  let bank = await tocflQuestionService.getActiveQuestions(band, level);
 
-  // Fallback: If DB is empty, maybe load from seed for dev purposes
+  // 1. Lấy câu hỏi trong Firestore và câu soạn sẵn trong code, bỏ câu trùng nội dung.
+  let remote: TocflQuestion[] = [];
+  try {
+    remote = await tocflQuestionService.getActiveQuestions(band, level);
+  } catch (e) {
+    console.warn('Không tải được ngân hàng câu hỏi Firestore, dùng câu soạn sẵn.', e);
+  }
+  const local = (await loadLocalTocflQuestions()).filter((q) => q.band === band && q.level === level && q.isActive);
+
+  const bankMap = new Map<string, TocflQuestion>();
+  [...local, ...remote].forEach((q) => {
+    const key = questionContentKey(q);
+    if (!bankMap.has(key)) bankMap.set(key, q);
+  });
+  let bank = Array.from(bankMap.values());
+
   if (bank.length === 0) {
-      console.warn('Bank is empty! Using fallback local seed.');
-      const seedModule = await import('../data/tocflQuestionBank.seed');
-      bank = seedModule.seedTocflQuestions.filter(q => q.band === band && q.level === level && q.isActive);
+    const seedModule = await import('../data/tocflQuestionBank.seed');
+    bank = seedModule.seedTocflQuestions.filter((q) => q.band === band && q.level === level && q.isActive);
   }
 
-  // 2. Separate questions by skill to satisfy distribution
+  // 2. Chia theo kỹ năng
   const categorized: Record<TocflSkill, TocflQuestion[]> = {
     listening: [],
     reading: [],
     vocabulary: [],
     grammar: [],
   };
-
-  bank.forEach(q => {
-     if (categorized[q.skill]) {
-         categorized[q.skill].push(q);
-     }
+  bank.forEach((q) => {
+    if (categorized[q.skill]) categorized[q.skill].push(q);
+  });
+  (Object.keys(categorized) as TocflSkill[]).forEach((skill) => {
+    categorized[skill] = shuffleArray(categorized[skill]);
   });
 
-  // 3. Shuffle each pool
-  Object.keys(categorized).forEach(skill => {
-     categorized[skill as TocflSkill] = shuffleArray(categorized[skill as TocflSkill]);
-  });
-
-  // 4. Pick questions based on target distribution
+  // 3. Chọn câu theo tỉ lệ từng kỹ năng
   let selected: TocflQuestion[] = [];
-  const selectedTexts = new Set<string>(); // to prevent duplicate content
-
   const targetDist = config.skillDistribution;
-  let hasDeficit = false;
-
-  (Object.keys(targetDist) as TocflSkill[]).forEach(skill => {
-      const needed = targetDist[skill];
-      const pool = categorized[skill];
-      
-      let count = 0;
-      for (const q of pool) {
-          if (count >= needed) break;
-          // Only add if we haven't seen this questionText before
-          if (!selectedTexts.has(q.questionText)) {
-              selectedTexts.add(q.questionText);
-              selected.push(q);
-              count++;
-          }
-      }
-
-      if (count < needed) {
-          hasDeficit = true;
-          console.warn(`Deficit in ${skill}: needed ${needed}, found ${count}`);
-      }
+  (Object.keys(targetDist) as TocflSkill[]).forEach((skill) => {
+    selected.push(...categorized[skill].slice(0, targetDist[skill]));
   });
 
-  // 5. If there's a deficit, pad to reach totalQuestions (allow duplicates if absolutely necessary in test env)
-  if (hasDeficit && selected.length < config.totalQuestions) {
-      const deficitCount = config.totalQuestions - selected.length;
-      const allUnused = bank.filter(q => !selected.find(s => s.id === q.id));
-      const shuffledUnused = shuffleArray(allUnused);
-      
-      let count = 0;
-      // First pass: try to add unique ones
-      for (const q of shuffledUnused) {
-          if (count >= deficitCount) break;
-          if (!selectedTexts.has(q.questionText)) {
-              selectedTexts.add(q.questionText);
-              selected.push(q);
-              count++;
-          }
-      }
-
-      // No second pass. If we still have a deficit, we simply stop.
-      // Duplicating questions gives a broken user experience.
-      // The exam will just have fewer questions than expected.
+  // 4. Thiếu thì bù bằng câu còn lại (không lặp câu)
+  if (selected.length < config.totalQuestions) {
+    const used = new Set(selected);
+    const rest = shuffleArray(bank.filter((q) => !used.has(q)));
+    selected.push(...rest.slice(0, config.totalQuestions - selected.length));
   }
 
-  // 6. Shuffle the final selected options for each question, then shuffle the question list itself
-  selected = selected.map(q => {
-      // Create options with their original keys included so we can track the correctAnswer exactly
-      const optionsWithOriginalKeys = q.options.map(o => ({ ...o, originalKey: o.key }));
-      const shuffledOptions = shuffleArray([...optionsWithOriginalKeys]);
-      
-      let newCorrectKey = q.correctAnswer;
-      
-      const newOptions = shuffledOptions.map((opt, idx) => {
-          const newKey = ['A', 'B', 'C', 'D'][idx] || 'A';
-          if (opt.originalKey === q.correctAnswer) {
-              newCorrectKey = newKey;
-          }
-          const { originalKey, ...cleanOpt } = opt;
-          return { ...cleanOpt, key: newKey };
-      });
+  // 5. Đảo đáp án từng câu
+  selected = selected.map((q) => shuffleQuestionOptions(q, seed));
 
-      return {
-          ...q,
-          options: newOptions,
-          correctAnswer: newCorrectKey
-      };
-  });
-  
-  // Actually, we usually group by skill so let's sort them listening -> vocabulary -> grammar -> reading to simulate a real linear exam flow
+  // Xếp như đề thật: nghe → từ vựng → ngữ pháp → đọc
   const order: Record<TocflSkill, number> = { listening: 1, vocabulary: 2, grammar: 3, reading: 4 };
   selected.sort((a, b) => order[a.skill] - order[b.skill]);
 

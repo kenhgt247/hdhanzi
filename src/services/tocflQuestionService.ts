@@ -23,6 +23,16 @@ export const tocflQuestionService = {
 
   async getQuestionsByIds(ids: string[]): Promise<TocflQuestion[]> {
       if (!ids || ids.length === 0) return [];
+
+      // Câu soạn sẵn trong code (id bắt đầu bằng "hd-") không nằm trong Firestore.
+      const localIds = ids.filter(id => id.startsWith('hd-'));
+      let localFound: TocflQuestion[] = [];
+      if (localIds.length > 0) {
+          const { hdTocflQuestions } = await import('../data/tocflBankHd');
+          localFound = hdTocflQuestions.filter(q => q.id && localIds.includes(q.id));
+          ids = ids.filter(id => !id.startsWith('hd-'));
+          if (ids.length === 0) return localFound;
+      }
       
       // Firestore `in` max 10 elements. We chunk it.
       const chunks = [];
@@ -37,7 +47,7 @@ export const tocflQuestionService = {
           const chunkData = snap.docs.map(d => ({id: d.id, ...d.data()} as TocflQuestion));
           all = [...all, ...chunkData];
       }
-      return all;
+      return [...localFound, ...all];
   },
 
   async addQuestion(question: Omit<TocflQuestion, 'id'>): Promise<string> {
