@@ -180,7 +180,6 @@ export function TOCFL() {
                   <p className="mt-0.5 text-xl font-extrabold">Band {selectedBand} · {levelName[selectedLevel]} · {modeName[selectedMode]}</p>
                   <p className="mt-1 text-sm text-white/70">
                       {TOCFL_EXAM_CONFIGS[selectedMode].totalQuestions} câu nghe và đọc, làm trong {TOCFL_EXAM_CONFIGS[selectedMode].durationMinutes} phút.
-                      {' '}Đề thi thật có 50 câu nghe và 50 câu đọc, mỗi phần 60 phút.
                   </p>
                   <button
                       onClick={handleStartExam}

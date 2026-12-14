@@ -81,8 +81,9 @@ export function Lessons() {
 
       {/* Chọn chặng */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide md:mx-0 md:flex-wrap md:px-0">
-        {stages.map((s) => {
-          const { short } = splitStage(s);
+        {stages.map((s, i) => {
+          // Đánh số chặng theo thứ tự trong lộ trình (dữ liệu cũ có chỗ ghi "Stage 4", "Stage 5"...)
+          const short = `Chặng ${i + 1}`;
           const active = s === stage;
           return (
             <button
@@ -102,7 +103,7 @@ export function Lessons() {
       {stage && (
         <section>
           <div className="mb-4 flex items-end justify-between gap-3">
-            <h2 className="text-xl font-bold text-ink">{splitStage(stage).name}</h2>
+            <h2 className="min-w-0 text-xl font-bold text-ink">{splitStage(stage).name}</h2>
             <span className="shrink-0 text-sm font-semibold text-gray-500">{stageDone}/{stageLessons.length} bài</span>
           </div>
 
