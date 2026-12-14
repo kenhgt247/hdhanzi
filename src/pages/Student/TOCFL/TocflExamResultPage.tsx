@@ -8,6 +8,7 @@ import { TocflExamResult, TocflQuestion } from '../../../types/tocfl-dynamic';
 import { getTocflResultMessage } from '../../../utils/tocflScoring';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../contexts/AuthContext';
+import { shuffleQuestionOptions } from '../../../utils/tocflShuffle';
 
 export function TocflExamResultPage() {
   const [searchParams] = useSearchParams();
@@ -34,7 +35,7 @@ export function TocflExamResultPage() {
                      const sortedQs: TocflQuestion[] = [];
                      session.questionIds.forEach(id => {
                          const match = qs.find(q => q.id === id);
-                         if(match) sortedQs.push(match);
+                         if(match) sortedQs.push(session.shuffleSeed ? shuffleQuestionOptions(match, session.shuffleSeed) : match);
                      });
                      setQuestions(sortedQs);
                  }

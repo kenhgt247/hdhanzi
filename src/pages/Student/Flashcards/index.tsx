@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, X, Check, Volume2, ChevronRight } from 'lucide-react';
-import { mockFlashcardDecks, FlashcardDeck } from '../../../data/flashcards';
+import { flashcardDecks, FlashcardDeck, FLASHCARD_LEVELS, FlashcardLevel } from '../../../data/flashcards';
 import { cn } from '../../../lib/utils';
 
 // Đọc chữ Hán bằng giọng tiếng Trung (ưu tiên giọng Đài Loan nếu máy có)
@@ -18,6 +18,10 @@ function speak(text: string) {
 
 export function Flashcards() {
   const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | null>(null);
+  const [level, setLevel] = useState<FlashcardLevel>(() => {
+    const saved = localStorage.getItem('flashcards_level');
+    return (FLASHCARD_LEVELS as readonly string[]).includes(saved || '') ? (saved as FlashcardLevel) : 'A1';
+  });
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [learnedCards, setLearnedCards] = useState<Record<string, boolean>>(() => {
@@ -28,6 +32,10 @@ export function Flashcards() {
   useEffect(() => {
     localStorage.setItem('flashcards_progress', JSON.stringify(learnedCards));
   }, [learnedCards]);
+
+  useEffect(() => {
+    localStorage.setItem('flashcards_level', level);
+  }, [level]);
 
   const openDeck = (deck: FlashcardDeck) => {
     setSelectedDeck(deck);
@@ -143,15 +151,53 @@ export function Flashcards() {
     );
   }
 
+  const levelDecks = flashcardDecks.filter((d) => d.level === level);
+  const levelCards = levelDecks.reduce((n, d) => n + d.cards.length, 0);
+  const levelLearned = levelDecks.reduce((n, d) => n + d.cards.filter((c) => learnedCards[c.id]).length, 0);
+  const nextDeck = levelDecks.find((d) => d.cards.some((c) => !learnedCards[c.id]));
+
   return (
     <div className="mx-auto max-w-2xl space-y-5 pb-8">
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Flashcard</h1>
-        <p className="mt-1 text-[15px] text-gray-500">Nhìn chữ, đoán nghĩa, rồi chạm để kiểm tra. Mỗi ngày một bộ là đủ.</p>
+        <p className="mt-1 text-[15px] text-gray-500">Từ vựng theo danh sách TOCFL, mỗi bộ 20 từ. Nhìn chữ, đoán nghĩa, rồi chạm để kiểm tra.</p>
       </header>
 
+      <div className="flex gap-2">
+        {FLASHCARD_LEVELS.map((lv) => (
+          <button
+            key={lv}
+            onClick={() => setLevel(lv)}
+            className={cn(
+              'flex-1 rounded-2xl border px-3 py-2.5 text-sm font-bold transition-colors',
+              lv === level ? 'border-ink bg-ink text-white' : 'border-gray-200 bg-white text-ink hover:border-gray-300'
+            )}
+          >
+            {lv}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-4 rounded-3xl bg-ink p-5 text-white">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-white/70">Từ vựng {level} đã nhớ</p>
+          <p className="mt-1 text-2xl font-extrabold">{levelLearned}<span className="text-base font-semibold text-white/60"> / {levelCards} từ</span></p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full rounded-full bg-jade-500" style={{ width: `${levelCards ? Math.round((levelLearned / levelCards) * 100) : 0}%` }} />
+          </div>
+        </div>
+        {nextDeck && (
+          <button
+            onClick={() => openDeck(nextDeck)}
+            className="shrink-0 rounded-2xl bg-brand-600 px-4 py-3 text-sm font-bold text-white hover:bg-brand-700"
+          >
+            Học tiếp
+          </button>
+        )}
+      </div>
+
       <div className="space-y-3">
-        {mockFlashcardDecks.map((deck) => {
+        {levelDecks.map((deck) => {
           const totalCards = deck.cards.length;
           const learnedCount = deck.cards.filter((c) => learnedCards[c.id]).length;
           const progress = Math.round((learnedCount / totalCards) * 100) || 0;
