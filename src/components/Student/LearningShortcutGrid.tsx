@@ -1,32 +1,29 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cn } from '../../lib/utils';
 import { studyAbroadFeatures } from '../../config/studyAbroadFeatures';
 
 export function LearningShortcutGrid() {
   const navigate = useNavigate();
 
   return (
-    <div className="bg-white rounded-[2rem] border border-gray-100 p-5 shadow-sm overflow-hidden">
-      <div className="pb-4">
-        <h3 className="font-black text-gray-900 text-lg">Hành trang du học</h3>
-      </div>
-      <div className="grid grid-cols-4 sm:grid-cols-4 gap-y-6">
-        {studyAbroadFeatures.map((item, idx) => (
-          <div 
-            key={idx} 
+    <section>
+      <h2 className="mb-3 text-lg font-bold text-ink">Công cụ học</h2>
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
+        {studyAbroadFeatures.map((item) => (
+          <button
+            key={item.to}
             onClick={() => navigate(item.to)}
-            className="flex flex-col items-center gap-2 cursor-pointer group active:scale-95 transition-transform"
+            className="group flex flex-col items-center gap-2 rounded-2xl border border-gray-200 bg-white px-1 py-3 transition-all hover:border-gray-300 hover:shadow-sm active:scale-95"
           >
-            <div className={cn("flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-3xl shadow-sm group-hover:shadow-md transition-shadow", item.bg, item.text)}>
-              <item.icon className="h-6 w-6 sm:h-7 sm:w-7" />
-            </div>
-            <span className="text-[10px] sm:text-xs font-bold text-center text-gray-600 group-hover:text-gray-900 leading-tight px-1">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-ink transition-colors group-hover:bg-brand-50 group-hover:text-brand-600">
+              <item.icon className="h-5 w-5" />
+            </span>
+            <span className="px-0.5 text-center text-[11px] font-semibold leading-tight text-gray-600 sm:text-xs">
               {item.label}
             </span>
-          </div>
+          </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

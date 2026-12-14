@@ -99,7 +99,7 @@ export function StudentAI() {
   };
 
   return (
-    <div className="flex h-full flex-col -m-4 md:-m-6 bg-white overflow-hidden absolute inset-0 md:static">
+    <div className="flex h-full flex-col bg-white overflow-hidden absolute inset-0 md:static md:h-[calc(100vh-8rem)] md:rounded-3xl md:border md:border-gray-200">
       <div className="flex-none p-4 border-b bg-white flex items-center justify-between gap-3">
         <div className="flex gap-3 items-center">
           <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-600">

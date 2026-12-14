@@ -1,13 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, ChevronLeft, Check, X, RotateCcw } from 'lucide-react';
-import { mockFlashcardDecks, FlashcardDeck, FlashcardItem } from '../../../data/flashcards';
+import { Layers, X, Check, Volume2, ChevronRight } from 'lucide-react';
+import { mockFlashcardDecks, FlashcardDeck } from '../../../data/flashcards';
 import { cn } from '../../../lib/utils';
-import { motion, AnimatePresence } from 'motion/react';
+
+// Đọc chữ Hán bằng giọng tiếng Trung (ưu tiên giọng Đài Loan nếu máy có)
+function speak(text: string) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-TW';
+  u.rate = 0.85;
+  const voice = window.speechSynthesis.getVoices().find((v) => v.lang === 'zh-TW') ||
+    window.speechSynthesis.getVoices().find((v) => v.lang.startsWith('zh'));
+  if (voice) u.voice = voice;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
 
 export function Flashcards() {
   const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | null>(null);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [learnedCards, setLearnedCards] = useState<Record<string, boolean>>(() => {
     const saved = localStorage.getItem('flashcards_progress');
     return saved ? JSON.parse(saved) : {};
@@ -17,142 +29,154 @@ export function Flashcards() {
     localStorage.setItem('flashcards_progress', JSON.stringify(learnedCards));
   }, [learnedCards]);
 
-  const handleDeckSelect = (deck: FlashcardDeck) => {
+  const openDeck = (deck: FlashcardDeck) => {
     setSelectedDeck(deck);
     setCurrentCardIndex(0);
-    setIsFlipped(false);
-  };
-
-  const handleBack = () => {
-    setSelectedDeck(null);
+    setRevealed(false);
   };
 
   const markCard = (isRemembered: boolean) => {
     if (!selectedDeck) return;
     const cardId = selectedDeck.cards[currentCardIndex].id;
-    setLearnedCards(prev => ({ ...prev, [cardId]: isRemembered }));
-    
-    // next card
-    if (currentCardIndex < selectedDeck.cards.length - 1) {
-      setIsFlipped(false);
-      setCurrentCardIndex(prev => prev + 1);
-    }
-  };
-
-  const handleFlip = () => {
-    setIsFlipped(!isFlipped);
+    setLearnedCards((prev) => ({ ...prev, [cardId]: isRemembered }));
+    setRevealed(false);
+    setCurrentCardIndex((i) => i + 1);
   };
 
   if (selectedDeck) {
+    const total = selectedDeck.cards.length;
     const card = selectedDeck.cards[currentCardIndex];
+    const pct = Math.round((Math.min(currentCardIndex, total) / total) * 100);
+
     if (!card) {
-       return (
-         <div className="mx-auto max-w-2xl px-4 py-8">
-            <button onClick={handleBack} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 mb-6">
-              <ChevronLeft className="w-5 h-5" /> Trở danh sách
-            </button>
-            <div className="bg-white rounded-[2rem] p-8 text-center shadow-sm">
-                <Check className="w-16 h-16 text-green-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-black text-gray-900 mb-2">Đã học xong!</h2>
-                <p className="text-gray-500 font-medium">Bạn đã hoàn thành bộ flashcard này.</p>
-                <button onClick={handleBack} className="mt-6 px-6 py-3 bg-green-600 text-white rounded-2xl font-bold shadow-lg shadow-green-200">
-                    Trở về danh sách
-                </button>
+      const remembered = selectedDeck.cards.filter((c) => learnedCards[c.id]).length;
+      return (
+        <div className="mx-auto max-w-lg py-6">
+          <div className="rounded-3xl border border-gray-200 bg-white p-8 text-center">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-jade-600 text-white">
+              <Check className="h-8 w-8 stroke-[3px]" />
+            </span>
+            <h2 className="mt-4 text-2xl font-extrabold text-ink">Xong bộ thẻ rồi!</h2>
+            <p className="mt-1 text-gray-500">Bạn nhớ {remembered}/{total} từ trong bộ “{selectedDeck.title}”.</p>
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button onClick={() => openDeck(selectedDeck)} className="rounded-2xl border-2 border-gray-200 py-3 font-bold text-ink hover:bg-gray-50">
+                Học lại
+              </button>
+              <button onClick={() => setSelectedDeck(null)} className="rounded-2xl bg-brand-600 py-3 font-bold text-white hover:bg-brand-700">
+                Chọn bộ khác
+              </button>
             </div>
-         </div>
-       );
+          </div>
+        </div>
+      );
     }
 
     return (
-      <div className="mx-auto max-w-2xl px-4 py-6 md:py-8 space-y-6">
-        <button onClick={handleBack} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 font-bold text-sm">
-          <ChevronLeft className="w-5 h-5" /> Thoát
-        </button>
-
-        <div className="flex justify-between items-center text-sm font-bold text-gray-500 px-2">
-           <span>{selectedDeck.title}</span>
-           <span>{currentCardIndex + 1} / {selectedDeck.cards.length}</span>
-        </div>
-
-        <div className="relative h-[24rem] w-full perspective-1000" onClick={handleFlip}>
-           <motion.div 
-             className="w-full h-full relative preserve-3d cursor-pointer"
-             animate={{ rotateY: isFlipped ? 180 : 0 }}
-             transition={{ duration: 0.6, type: "spring", stiffness: 260, damping: 20 }}
-           >
-             {/* Front */}
-             <div className="absolute w-full h-full backface-hidden bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm flex flex-col items-center justify-center">
-                 <h2 className="text-6xl font-black text-gray-900 drop-shadow-sm">{card.hanzi}</h2>
-                 <p className="mt-6 text-gray-400 text-sm font-bold tracking-widest uppercase">Chạm để lật</p>
-             </div>
-             {/* Back */}
-             <div className="absolute w-full h-full backface-hidden bg-white p-8 rounded-[2rem] border border-green-100 shadow-sm flex flex-col items-center justify-center rotate-y-180">
-                 <p className="text-2xl font-mono font-bold text-green-600">{card.pinyin}</p>
-                 <p className="mt-4 text-xl font-bold text-gray-700 text-center">{card.meaning}</p>
-                 <div className="mt-8 border-t border-gray-100 w-full pt-4">
-                     <p className="text-[10px] uppercase font-black tracking-widest text-gray-400 mb-2">Ví dụ</p>
-                     <p className="text-gray-800 font-bold">{card.example}</p>
-                 </div>
-             </div>
-           </motion.div>
-        </div>
-
-        {isFlipped && (
-          <div className="flex gap-4 max-w-[400px] mx-auto pt-6">
-            <button 
-              onClick={(e) => { e.stopPropagation(); markCard(false); }}
-              className="flex-1 py-4 bg-red-50 text-red-600 rounded-2xl font-black flex items-center justify-center gap-2 border border-red-100 active:scale-95 transition-transform"
-            >
-              <X className="w-5 h-5 stroke-[3]" /> Chưa nhớ
-            </button>
-            <button 
-              onClick={(e) => { e.stopPropagation(); markCard(true); }}
-              className="flex-1 py-4 bg-green-500 text-white rounded-2xl font-black flex items-center justify-center gap-2 shadow-lg shadow-green-200 active:scale-95 transition-transform"
-            >
-              <Check className="w-5 h-5 stroke-[3]" /> Đã nhớ
-            </button>
+      <div className="mx-auto max-w-lg space-y-5 pb-6">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setSelectedDeck(null)}
+            aria-label="Thoát"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-ink hover:bg-gray-50"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-gray-200">
+            <div className="h-full rounded-full bg-jade-600 transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
-        )}
+          <span className="text-sm font-bold text-gray-500">{currentCardIndex + 1}/{total}</span>
+        </div>
+
+        <p className="text-sm font-semibold text-gray-500">{selectedDeck.title}</p>
+
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-gray-200 bg-white px-6 pb-6 pt-8 shadow-[0_8px_24px_rgba(28,35,51,0.06)]">
+          <span className={cn('text-xl font-medium text-gray-500 transition-opacity', revealed ? 'opacity-100' : 'opacity-0')}>
+            {card.pinyin}
+          </span>
+          <span className="font-serif text-7xl font-bold leading-tight text-ink sm:text-8xl">{card.hanzi}</span>
+          <button
+            onClick={() => speak(card.hanzi)}
+            className="flex items-center gap-2 rounded-full bg-jade-50 px-4 py-2 text-sm font-bold text-jade-700 hover:bg-jade-100"
+          >
+            <Volume2 className="h-4 w-4" /> Nghe đọc
+          </button>
+          <div className="my-2 h-px w-full bg-gray-200" />
+          {revealed ? (
+            <div className="w-full space-y-3">
+              <p className="text-center text-2xl font-extrabold text-ink">{card.meaning}</p>
+              {card.example && (
+                <button
+                  onClick={() => speak(card.example)}
+                  className="w-full rounded-2xl bg-gray-50 px-4 py-3 text-left"
+                >
+                  <span className="block text-xs font-semibold text-gray-500">Câu ví dụ · chạm để nghe</span>
+                  <span className="mt-1 block font-serif text-xl font-semibold text-ink">{card.example}</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              onClick={() => setRevealed(true)}
+              className="w-full rounded-2xl border-2 border-dashed border-gray-200 py-4 text-[15px] font-semibold text-gray-500 hover:bg-gray-50"
+            >
+              Chạm để xem nghĩa
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => markCard(false)}
+            className="rounded-2xl border-2 border-gray-200 bg-white py-4 text-base font-bold text-ink transition-transform active:scale-95"
+          >
+            Chưa nhớ
+          </button>
+          <button
+            onClick={() => markCard(true)}
+            className="rounded-2xl bg-brand-600 py-4 text-base font-bold text-white transition-transform hover:bg-brand-700 active:scale-95"
+          >
+            Đã nhớ
+          </button>
+        </div>
+        <p className="text-center text-sm text-gray-500">Từ “Chưa nhớ” nên ôn lại vào ngày mai.</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 pb-20">
-      <header className="px-4 py-4 md:py-6">
-        <h1 className="text-3xl font-black text-gray-900 flex items-center gap-2">
-          <Layers className="text-green-600" /> Flashcards
-        </h1>
-        <p className="text-sm text-gray-500 mt-2">Học từ vựng qua flashcard thông minh.</p>
+    <div className="mx-auto max-w-2xl space-y-5 pb-8">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Flashcard</h1>
+        <p className="mt-1 text-[15px] text-gray-500">Nhìn chữ, đoán nghĩa, rồi chạm để kiểm tra. Mỗi ngày một bộ là đủ.</p>
       </header>
 
-      <div className="px-4 space-y-4">
+      <div className="space-y-3">
         {mockFlashcardDecks.map((deck) => {
           const totalCards = deck.cards.length;
-          const learnedCount = deck.cards.filter(c => learnedCards[c.id]).length;
+          const learnedCount = deck.cards.filter((c) => learnedCards[c.id]).length;
           const progress = Math.round((learnedCount / totalCards) * 100) || 0;
 
           return (
-            <div 
-              key={deck.id} 
-              onClick={() => handleDeckSelect(deck)}
-              className="bg-white rounded-[2rem] border border-gray-100 p-5 shadow-sm overflow-hidden flex items-center gap-4 cursor-pointer hover:border-green-200 transition-colors group"
+            <button
+              key={deck.id}
+              onClick={() => openDeck(deck)}
+              className="group flex w-full items-center gap-4 rounded-3xl border border-gray-200 bg-white p-4 text-left transition-shadow hover:shadow-sm"
             >
-              <div className="w-14 h-14 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center font-bold shrink-0">
-                 <Layers className="w-7 h-7" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-black text-lg text-gray-900 truncate group-hover:text-green-600 transition-colors">{deck.title}</h3>
-                <p className="text-sm text-gray-500 truncate mt-0.5">{deck.description}</p>
-                
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-green-500 rounded-full" style={{ width: `${progress}%` }} />
-                  </div>
-                  <span className="text-xs font-bold text-gray-400 min-w-[30px] text-right">{progress}%</span>
-                </div>
-              </div>
-            </div>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gray-100 font-serif text-2xl font-bold text-ink">
+                {deck.cards[0]?.hanzi?.charAt(0) || <Layers className="h-6 w-6" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-base font-bold text-ink">{deck.title}</span>
+                <span className="block truncate text-sm text-gray-500">{deck.description} · {totalCards} thẻ</span>
+                <span className="mt-2 flex items-center gap-3">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
+                    <span className="block h-full rounded-full bg-jade-600" style={{ width: `${progress}%` }} />
+                  </span>
+                  <span className="min-w-[2.5rem] text-right text-xs font-bold text-gray-500">{progress}%</span>
+                </span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-gray-400 group-hover:text-ink" />
+            </button>
           );
         })}
       </div>

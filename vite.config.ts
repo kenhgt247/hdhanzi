@@ -31,8 +31,8 @@ export default defineConfig(({mode}) => {
           name: 'HD Chinese',
           short_name: 'HD Chinese',
           description: 'Học tiếng Trung phồn thể & Luyện thi TOCFL',
-          theme_color: '#2563eb',
-          background_color: '#ffffff',
+          theme_color: '#fbf8f3',
+          background_color: '#fbf8f3',
           display: 'standalone',
           icons: [
             {
