@@ -1,0 +1,11 @@
+// Cấu hình chạy HD Hanzi trên Cloudflare Workers (chỉ có tệp tĩnh, miễn phí).
+// Cloudflare tự chạy "npm run build" rồi đưa thư mục dist lên.
+// Mọi đường dẫn không có tệp sẽ trả về index.html để trang React tự xử lý.
+{
+  "name": "hdhanzi",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

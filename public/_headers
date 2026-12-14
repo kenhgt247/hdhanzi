@@ -1,0 +1,4 @@
+# Giống phần headers trong vercel.json, để đăng nhập Google bằng cửa sổ bật lên vẫn chạy trên Cloudflare.
+/*
+  Cross-Origin-Opener-Policy: unsafe-none
+  Cross-Origin-Embedder-Policy: unsafe-none
